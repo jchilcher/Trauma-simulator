@@ -10,7 +10,7 @@
     {"id": "ivc_thor",   "v_ml": 100.0, "p_mmhg": 4.5,  "c_ml_mmhg": 5.0,  "thoracic": true,  "kind": "central_vein"},
     {"id": "ivc_abd",    "v_ml": 230.0, "p_mmhg": 6.0,  "c_ml_mmhg": 12.0, "thoracic": false, "kind": "central_vein"},
     {"id": "brain_bed",      "v_ml": 30.0,  "p_mmhg": 35.0, "c_ml_mmhg": 0.15, "kind": "bed"},
-    {"id": "brain_ven",      "v_ml": 40.0,  "p_mmhg": 10.0, "c_ml_mmhg": 0.5,  "kind": "vein"},
+    {"id": "brain_ven",      "v_ml": 40.0,  "p_mmhg": 13.0, "c_ml_mmhg": 0.5,  "kind": "vein"},
     {"id": "coronary_bed",   "v_ml": 20.0,  "p_mmhg": 30.0, "c_ml_mmhg": 0.15, "kind": "bed"},
     {"id": "coronary_ven",   "v_ml": 20.0,  "p_mmhg": 6.0,  "c_ml_mmhg": 0.5,  "kind": "vein"},
     {"id": "arm_L_bed",      "v_ml": 25.0,  "p_mmhg": 25.0, "c_ml_mmhg": 0.2,  "kind": "bed"},
@@ -29,10 +29,10 @@
     {"id": "leg_R_ven",      "v_ml": 380.0, "p_mmhg": 9.0,  "c_ml_mmhg": 14.0, "kind": "vein"}
   ],
   "regions": [
-    {"id": "brain",      "flow_frac": 0.14,  "drains_to": "svc",     "symp_r": 0.0,  "symp_v": 0.0,  "hydro_m": 0.45},
+    {"id": "brain",      "flow_frac": 0.14,  "drains_to": "svc",     "symp_r": 0.0,  "symp_v": 0.0,  "hydro_m": 0.45, "thoracic_inlet": true},
     {"id": "coronary",   "flow_frac": 0.045, "drains_to": "svc",     "symp_r": 0.0,  "symp_v": 0.0,  "hydro_m": 0.0},
-    {"id": "arm_L",      "flow_frac": 0.05,  "drains_to": "svc",     "symp_r": 1.6,  "symp_v": 0.25, "hydro_m": -0.3},
-    {"id": "arm_R",      "flow_frac": 0.05,  "drains_to": "svc",     "symp_r": 1.6,  "symp_v": 0.25, "hydro_m": -0.3},
+    {"id": "arm_L",      "flow_frac": 0.05,  "drains_to": "svc",     "symp_r": 1.6,  "symp_v": 0.25, "hydro_m": -0.3, "thoracic_inlet": true},
+    {"id": "arm_R",      "flow_frac": 0.05,  "drains_to": "svc",     "symp_r": 1.6,  "symp_v": 0.25, "hydro_m": -0.3, "thoracic_inlet": true},
     {"id": "splanchnic", "flow_frac": 0.25,  "drains_to": "ivc_abd", "symp_r": 1.8,  "symp_v": 0.75, "hydro_m": -0.15},
     {"id": "renal",      "flow_frac": 0.20,  "drains_to": "ivc_abd", "symp_r": 1.6,  "symp_v": 0.2,  "hydro_m": -0.2},
     {"id": "trunk",      "flow_frac": 0.145, "drains_to": "ivc_abd", "symp_r": 1.5,  "symp_v": 0.45, "hydro_m": -0.2},

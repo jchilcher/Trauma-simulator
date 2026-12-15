@@ -43,3 +43,33 @@ def test_replay_from_command_log(data):
         b.submit(command_from_dict(c))
     b.advance(90.0)
     assert a.state_hash() == b.state_hash()
+
+
+def _trauma_script(w):
+    w.submit(cmd("spawn", params={"template": "reference_male", "id": 1}))
+    w.submit(cmd("spawn", params={"template": "adult", "id": 2}))
+    w.submit(cmd("treat", 1, params={"action": "iv_access", "target": "arm_R"}))
+    w.submit(cmd("injure", 1, t=10.0, params={"mechanism": "gsw", "projectile": "556",
+                                              "at": "thigh_medial_L", "range_m": 20}))
+    w.submit(cmd("injure", 2, t=15.0, params={"mechanism": "gsw", "projectile": "9mm", "at": "abdomen",
+                                              "range_m": 5}))
+    w.submit(cmd("treat", 1, t=70.0, params={"action": "tourniquet", "target": "leg_L"}))
+    w.submit(cmd("treat", 1, t=200.0, params={"action": "infuse", "fluid": "prbc", "mode": "pressure"}))
+    w.submit(cmd("give_drug", 1, t=400.0, params={"drug": "txa"}))
+
+
+def test_trauma_determinism_and_restore(data):
+    a = new_world(31, data=data, t0_enabled=False)
+    b = new_world(31, data=data, t0_enabled=False)
+    _trauma_script(a)
+    _trauma_script(b)
+    a.advance(150.0)
+    b.advance(150.0)
+    assert a.state_hash() == b.state_hash()
+    c = restore_world(a.snapshot(), data)
+    assert c.state_hash() == a.state_hash()
+    a.advance(600.0)
+    c.advance(600.0)
+    assert a.state_hash() == c.state_hash()
+    b.advance(600.0)
+    assert a.state_hash() == b.state_hash()

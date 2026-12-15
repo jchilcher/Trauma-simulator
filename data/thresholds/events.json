@@ -1,0 +1,17 @@
+{
+  "_note": "Threshold-crossing events for the log (value, direction, hysteresis).",
+  "events": [
+    {"id": "hypotension", "var": "sbp", "op": "<", "value": 90.0, "hysteresis": 5.0, "severity": 2, "text": "hypotension (SBP %.0f)"},
+    {"id": "severe_hypotension", "var": "map", "op": "<", "value": 50.0, "hysteresis": 5.0, "severity": 3, "text": "severe hypotension (MAP %.0f)"},
+    {"id": "tachycardia", "var": "hr", "op": ">", "value": 120.0, "hysteresis": 5.0, "severity": 1, "text": "tachycardia (HR %.0f)"},
+    {"id": "bradycardia", "var": "hr", "op": "<", "value": 50.0, "hysteresis": 5.0, "severity": 2, "text": "bradycardia (HR %.0f)"},
+    {"id": "desaturation", "var": "spo2", "op": "<", "value": 90.0, "hysteresis": 2.0, "severity": 2, "text": "SpO2 below 90%% (%.0f%%)"},
+    {"id": "tachypnea", "var": "rr", "op": ">", "value": 30.0, "hysteresis": 3.0, "severity": 1, "text": "tachypnea (RR %.0f)"},
+    {"id": "lactate_high", "var": "lactate", "op": ">", "value": 4.0, "hysteresis": 0.5, "severity": 2, "text": "lactate above 4 (%.1f mmol/L)"},
+    {"id": "hypocalcemia", "var": "ica", "op": "<", "value": 0.9, "hysteresis": 0.05, "severity": 2, "text": "ionized calcium low (%.2f mmol/L)"},
+    {"id": "hyperkalemia", "var": "k", "op": ">", "value": 6.0, "hysteresis": 0.3, "severity": 2, "text": "hyperkalemia (K %.1f)"},
+    {"id": "hypoglycemia", "var": "glucose", "op": "<", "value": 60.0, "hysteresis": 10.0, "severity": 2, "text": "hypoglycemia (%.0f mg/dL)"},
+    {"id": "acidosis", "var": "ph", "op": "<", "value": 7.2, "hysteresis": 0.03, "severity": 2, "text": "acidosis (pH %.2f)"},
+    {"id": "blood_loss_30", "var": "blood_loss_frac", "op": ">", "value": 0.3, "hysteresis": 1.0, "severity": 2, "text": "blood loss above 30%% of volume (%.2f)"}
+  ]
+}

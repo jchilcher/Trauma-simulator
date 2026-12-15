@@ -1,0 +1,30 @@
+"""Reference scenarios (spec 16.2): every assertion in scenarios/reference/*.json passes.
+
+Milestone gates name the scenarios that must pass; scenarios for later milestones are
+added to GATED as their milestone lands."""
+import os
+
+import pytest
+
+from traumasim.io.scenario import load_scenario, run_scenario, validate_scenario
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REF = os.path.join(ROOT, "scenarios", "reference")
+GATED = ["R1_rest", "R2_hemorrhage_classes", "R3_femoral_gsw_tourniquet", "R4_venous_tourniquet",
+         "R14_massive_transfusion"]
+
+
+def test_all_reference_files_validate():
+    names = sorted(f for f in os.listdir(REF) if f.endswith(".json"))
+    assert names
+    for n in names:
+        sc = load_scenario(os.path.join(REF, n))
+        assert validate_scenario(sc) == [], n
+
+
+@pytest.mark.parametrize("name", GATED)
+def test_reference_scenario(name):
+    sc = load_scenario(os.path.join(REF, name + ".json"))
+    res = run_scenario(sc)
+    failed = [c for c in res.checks if not c["ok"]]
+    assert not failed, failed

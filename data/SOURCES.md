@@ -42,3 +42,49 @@ the range is noted. Nothing here is medical guidance.
 - Smith BW, Chase JG, Nokes RI, Shaw GM, Wake G, 2004. Minimal haemodynamic system model including ventricular interaction and valve dynamics. *Med Eng Phys* 26:131-139. (elastances, valve resistances)
 - Ursino M, 1998. Interaction between carotid baroregulation and the pulsating heart: a mathematical model. *Am J Physiol* 275:H1733-H1747. (compartment compliances, unstressed volumes, baroreflex gains and time constants)
 - Regional flow fractions: Williams LR, Leggett RW, 1989. Reference values for resting blood flow to organs of man. *Clin Phys Physiol Meas* 10:187-217.
+- Rothe CF, 1983. Venous system: physiology of the capacitance vessels. In: *Handbook of Physiology*, Sect. 2, Vol. III. American Physiological Society. (unstressed volume; reflex venoconstriction mobilises several mL/kg: `venous_recruit_gain`)
+- Magder S, De Varennes B, 1998. Clinical death and the measurement of stressed vascular volume. *Crit Care Med* 26:1061-1064. (stressed volume ~30% of blood volume; compartments.json gives 32%)
+- Guyton AC, Lindsey AW, Abernathy B, Richardson T, 1957. Venous return at various right atrial pressures and the normal venous return curve. *Am J Physiol* 189:609-615. (venous return plateau below RAP ~0 from venous collapse: `venous_collapse_mmhg` 0, thoracic-inlet and diaphragm waterfalls)
+- Suga H, Sagawa K, 1974. Instantaneous pressure-volume relationships and their ratio in the excised, supported canine left ventricle. *Circ Res* 35:117-126. (end-systolic elastance; `lv.emax`, `rv.emax`)
+- Lassen NA, 1959. Cerebral blood flow and oxygen consumption in man. *Physiol Rev* 39:183-238. (cerebral autoregulation range; `autoreg.brain`)
+- Schadt JC, Ludbrook J, 1991. Hemodynamic and neurohumoral responses to acute hypovolemia in conscious mammals. *Am J Physiol* 260:H305-H318. (compensated phase to ~30% loss; the sympathoinhibitory phase is kept for M3 vasovagal work)
+- Baroreflex and HR gains (autonomic.json `baro_gain_*`, `para_baro_gain`; cardio.json `hr`) are calibrated so 10/25/35/45% loss give HR ~70/~92/~130/~165 and SBP ~120/~112/~95/~67 (R2). Reflex loop gains (`reflex_loop_gain`) are estimates of d(MAP)/d(tone) x d(tone)/d(MAP), used only to keep the discrete reflex update stable.
+
+## Hemorrhage classes and reference windows (scenarios/reference)
+- American College of Surgeons Committee on Trauma, 2018. *Advanced Trauma Life Support Student Course Manual*, 10th ed. (classes I-IV by blood loss with HR, BP, pulse pressure, RR, mental status)
+- Guly HR, Bouamra O, Little R, et al., 2010. Testing the validity of the ATLS classification of hypovolaemic shock. *Resuscitation* 81:1142-1147. (observed HR and especially RR change far less with loss than ATLS states; R2 windows are therefore widened: class II RR 12-30, class III RR 14-40, class IV RR > 18)
+- Kragh JF Jr, Walters TJ, Baer DG, et al., 2009. Survival with emergency tourniquet use to stop bleeding in major limb trauma. *Ann Surg* 249:1-7. (tourniquet survival benefit; venous tourniquets increase bleeding: R4)
+- Kragh JF Jr, et al., 2008. Practical use of emergency tourniquets to stop bleeding in major limb trauma. *J Trauma* 64:S38-S50. (occlusion pressures; kit.json cuff 320/105/45 mmHg)
+- Rich NM, Mattox KL, Hirshberg A, 2004. *Vascular Trauma*, 2nd ed. Elsevier. (transected arteries retract and spasm; partial lacerations bleed freely: `transection_spasm` 0.25, `partial_laceration_spasm` 0.15)
+
+## Blood, fluids and transfusion (data/circulation/blood.json, fluids.json)
+- Landis EM, Pappenheimer JR, 1963. Exchange of substances through the capillary walls. In: *Handbook of Physiology*, Sect. 2, Vol. II. (plasma oncotic pressure from protein)
+- Levick JR, Michel CC, 2010. Microvascular fluid exchange and the revised Starling principle. *Cardiovasc Res* 87:198-210. (filtration coefficient, reflection coefficient 0.9, lymph flow ~2 mL/min)
+- Drucker WR, Chadwick CD, Gann DS, 1981. Transcapillary refill in hemorrhage and shock. *Arch Surg* 116:1344-1353. (early refill of roughly 0.25 mL/kg/min; R2 refill ~10-15 mL/min)
+- Giancarelli A, Birrer KL, Alban RF, Hobbs BP, Liu-DeRyke X, 2016. Hypocalcemia in trauma patients receiving massive transfusion. *J Surg Res* 202:182-187. (iCa falls to ~0.7-0.9 mmol/L without replacement; R14)
+- Lier H, Krep H, Schroeder S, Stuber F, 2008. Preconditions of hemostasis in trauma: a review. The influence of acidosis, hypocalcemia, anemia, and hypothermia on functional hemostasis in trauma. *J Trauma* 65:951-960. (citrate load per product, iCa targets)
+- Vraets A, Lin Y, Callum JL, 2011. Transfusion-associated hyperkalemia. *Transfus Med Rev* 25:184-196. (stored red cell potassium: ~12 mEq/L of unit volume chosen, 3-7 mEq per older unit)
+- Potassium handling (`k_cell_uptake_tau_min` 40, `k_renal_tau_h` 6): sandbox values; most of an acute K load enters cells within an hour (Guyton & Hall, ch. 30).
+
+## Coagulation (data/circulation/coag.json)
+- Brohi K, Singh J, Heron M, Coats T, 2003. Acute traumatic coagulopathy. *J Trauma* 54:1127-1130. (early coagulopathy with shock: `atc_*`)
+- Meng ZH, Wolberg AS, Monroe DM, Hoffman M, 2003. The effect of temperature and pH on the activity of factor VIIa. *J Trauma* 55:886-891. (temperature and pH slopes)
+- CRASH-2 collaborators, 2010. Effects of tranexamic acid on death, vascular occlusive events, and blood transfusion in trauma patients with significant haemorrhage. *Lancet* 376:23-32; and 2011, *Lancet* 377:1096-1101. (benefit within 3 h, harm later: `txa_full_h`, `txa_adverse`)
+
+## Respiration and gas exchange (data/physiology/respiration.json)
+- Duffin J, 2007. Measuring the ventilatory response to hypoxia. *J Physiol* 584:285-293; and Duffin J, 2011. Measuring the respiratory chemoreflexes in humans. *Respir Physiol Neurobiol* 177:71-79. (CO2 slope ~0.28 of resting VE per mmHg above rest; shallow hypocapnic limb chosen 0.06)
+- Severinghaus JW, 1979. Simple, accurate equations for human blood O2 dissociation computations. *J Appl Physiol* 46:599-602. (saturation curve; Cardano inverse)
+- West JB, 2012. *Respiratory Physiology: The Essentials*, 9th ed. Lippincott. (alveolar gas equation, shunt and dead space)
+- Non-chemical drives (`stress_gain`, `shock_gain`, `nonchem_rate_gain`) are calibrated to the R2 windows: RR ~17 in class III and ~27 in class IV.
+
+## Metabolism (data/physiology/metabolism.json)
+- Shibutani K, Komatsu T, Kubal K, et al., 1983. Critical level of oxygen delivery in anesthetized man. *Crit Care Med* 11:640-643. (~8 mL/kg/min)
+- Ronco JJ, Fenwick JC, Tweeddale MG, et al., 1993. Identification of the critical oxygen delivery for anaerobic metabolism in critically ill septic and nonseptic humans. *JAMA* 270:1724-1730. (~4 mL/kg/min; mid value 6 chosen)
+- Schlichtig R, Kramer DJ, Pinsky MR, 1991. Flow redistribution during progressive hemorrhage is a determinant of critical O2 delivery. *J Appl Physiol* 70:169-178. (regional supply dependency; gut critical extraction ~0.6)
+- Levraut J, Ciebiera JP, Chave S, et al., 1998. Mild hyperlactatemia in stable septic patients is due to impaired lactate clearance rather than overproduction. *Am J Respir Crit Care Med* 157:1021-1026. (clearance ~1 L/min; hepatic dependence)
+- Levy B, Gibot S, Franck P, Cravoisy A, Bollaert PE, 2005. Relation between muscle Na+K+ ATPase activity and raised lactate concentrations in septic shock. *Lancet* 365:871-875. (beta-adrenergic aerobic glycolysis: `lactate_catechol_mmol_min`)
+
+## Rhythm and brain (data/physiology/rhythm.json, data/thresholds/neuro.json)
+- Astrup J, Siesjo BK, Symon L, 1981. Thresholds in cerebral ischemia - the ischemic penumbra. *Stroke* 12:723-725. (function fails before structure: per-kind O2 thresholds)
+- Teasdale G, Jennett B, 1974. Assessment of coma and impaired consciousness. A practical scale. *Lancet* 2:81-84. (GCS components; `gcs_by_level`)
+- Rhythm hazards (PEA below MAP 30, PEA and VF decay to asystole, ROSC from PEA) are sandbox rates chosen to give arrest within ~1-2 min of profound hypotension and asystole within minutes without CPR.

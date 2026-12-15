@@ -1,0 +1,18 @@
+{
+  "_note": "Destination back-pressures for internal bleeding (tamponade). Abdominal compliance after Malbrain 2006; pericardial exponential P-V; intracranial dissection factor so an MMA laceration grows an EDH at ~1-3 mL/min.",
+  "cavity_base_mmhg": 5.0,
+  "tissue_base_mmhg": 8.0,
+  "peritoneal_free_ml": 800.0,
+  "peritoneal_c_ml_mmhg": 250.0,
+  "retroperitoneal_free_ml": 300.0,
+  "retroperitoneal_c_ml_mmhg": 120.0,
+  "pelvic_free_ml": 500.0,
+  "pelvic_c_ml_mmhg": 150.0,
+  "pelvic_binder_c_mult": 0.35,
+  "tissue_free_ml_per_l_compartment": 150.0,
+  "tissue_c_ml_mmhg_per_l": 10.0,
+  "intracranial_g_mult": 0.03,
+  "capillary_source_frac": 0.35,
+  "heart_source_frac_map": 0.55,
+  "max_draw_frac": 0.5
+}

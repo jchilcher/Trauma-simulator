@@ -1,0 +1,104 @@
+{
+ "_note": "Brain-region ischemia tolerance (normothermic), function blending and consciousness levels. After Hossmann 2006; Astrup 1981 thresholds (CBF ~20 mL/100g/min function loss, ~10 infarction). See SOURCES.md.",
+ "energy_tau_s": 25.0,
+ "dysfunction_tau_s": 15.0,
+ "recovery_tau_s": 60.0,
+ "irreversible_rate_per_s": {
+  "cortex": 0.0035,
+  "subcortical": 0.003,
+  "diencephalon": 0.0025,
+  "midbrain": 0.002,
+  "pons": 0.0015,
+  "medulla": 0.0012,
+  "cerebellum": 0.003
+ },
+ "irreversible_onset_energy": 0.05,
+ "hypothermia_tolerance_per_c": 0.08,
+ "arousal_weights": {
+  "diencephalon": 0.35,
+  "midbrain": 0.35,
+  "pons_upper": 0.3
+ },
+ "metabolic_depression": {
+  "glucose_low": 50.0,
+  "glucose_coma": 25.0,
+  "paco2_high": 70.0,
+  "paco2_coma": 120.0,
+  "temp_low": 32.0,
+  "temp_coma": 26.0,
+  "ph_low": 7.0
+ },
+ "level_thresholds": {
+  "confused": 0.9,
+  "drowsy": 0.72,
+  "obtunded": 0.5,
+  "stuporous": 0.32,
+  "comatose": 0.18
+ },
+ "stress_confusion": 0.65,
+ "anxiety_symp": 0.45,
+ "thresholds_by_kind": {
+  "cortex": [
+   0.75,
+   0.3
+  ],
+  "subcortical": [
+   0.7,
+   0.28
+  ],
+  "diencephalon": [
+   0.62,
+   0.25
+  ],
+  "midbrain": [
+   0.55,
+   0.22
+  ],
+  "pons": [
+   0.5,
+   0.2
+  ],
+  "medulla": [
+   0.45,
+   0.18
+  ],
+  "cerebellum": [
+   0.65,
+   0.26
+  ]
+ },
+ "gcs_by_level": [
+  [
+   4,
+   5,
+   6
+  ],
+  [
+   4,
+   4,
+   6
+  ],
+  [
+   3,
+   4,
+   6
+  ],
+  [
+   2,
+   3,
+   5
+  ],
+  [
+   2,
+   2,
+   4
+  ],
+  [
+   1,
+   1,
+   3
+  ]
+ ],
+ "gcs_motor_extensor_below": 0.35,
+ "gcs_motor_flaccid_below": 0.12
+}

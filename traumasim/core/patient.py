@@ -134,6 +134,44 @@ class Cardio:
     pulse_pressure: float = 40.0
     shock_index: float = 0.6
     resp_var: float = 0.0
+    q: float = 92.0
+    ppv: float = 8.0
+    p: list[float] = field(default_factory=list)
+    c: list[float] = field(default_factory=list)
+    v0b: list[float] = field(default_factory=list)
+    ra0: list[float] = field(default_factory=list)
+    rv: list[float] = field(default_factory=list)
+    rd: list[float] = field(default_factory=list)
+    auto: list[float] = field(default_factory=list)
+    art_p: list[float] = field(default_factory=list)
+    q_out: list[float] = field(default_factory=list)
+    cuff_p: list[float] = field(default_factory=list)
+    cuff_y: list[float] = field(default_factory=list)
+    r_svc: float = 0.005
+    r_ivct: float = 0.005
+    r_ivca: float = 0.02
+    r_pa: float = 0.08
+    r_pv: float = 0.01
+    lv_a: float = 0.83
+    rv_a: float = 0.6
+    c_pp: float = 1.9
+    q0: float = 92.0
+    map0: float = 93.0
+    pp0: float = 40.0
+    rap0: float = 3.5
+    sv0: float = 80.0
+    hr0: float = 70.0
+    esv_l: float = 50.0
+    esv_r: float = 50.0
+    edv_l: float = 125.0
+    edv_r: float = 130.0
+    v_heart_model: float = 290.0
+    pumping: bool = True
+    leak_rate: float = 0.0
+    caval_mult: float = 1.0
+    iap: float = 0.0
+    rosc_map_est: float = 0.0
+    space: dict[str, float] = field(default_factory=dict)
     t0: CardioT0 = field(default_factory=CardioT0)
 
 
@@ -168,6 +206,13 @@ class Blood:
     refill_ml: float = 0.0
     urine_ml: float = 0.0
     initial_ml: float = 5000.0
+    protein_g_dl: float = 7.0
+    infused_crystalloid_ml: float = 0.0
+    lactate_load_mmol: float = 0.0
+    glucose_load_mg: float = 0.0
+    sodium_load_meq: float = 0.0
+    acid_other: float = 0.0
+    ca_supp_mmol: float = 0.0
 
 
 @dataclass(slots=True)
@@ -179,6 +224,14 @@ class FluidCompartments:
     mannitol_osm: float = 0.0
     sodium_load: float = 0.0
     capillary_p: float = 17.0
+    interstitial0_ml: float = 10500.0
+    pi0: float = -2.0
+    pi_plasma0: float = 25.0
+    p_interstitial: float = -2.0
+    plasma0_ml: float = 2850.0
+    refill_ml_min: float = 0.0
+    osmotic_shift_ml: float = 0.0
+    urine_total_ml: float = 0.0
 
 
 @dataclass(slots=True)
@@ -190,6 +243,9 @@ class Infusion:
     temp_c: float = 20.0
     warmed: bool = False
     route: str = "iv"
+    site: str = "arm_L_ven"
+    given_ml: float = 0.0
+    t_start: float = 0.0
 
 
 @dataclass(slots=True)
@@ -255,7 +311,9 @@ class Resp:
     o2_device: str = ""
     bvm_rate: float = 0.0
     bvm_vt: float = 0.0
+    bvm_paw_mean: float = 0.0
     fao2: float = 0.145
+    pao2_alv: float = 100.0
     pao2: float = 95.0
     paco2: float = 40.0
     sao2: float = 0.97
@@ -293,6 +351,16 @@ class Metabolic:
     heat_w: float = 80.0
     seizure_mult: float = 1.0
     agitation: float = 0.0
+    hepatic_function: float = 1.0
+    cao2_0: float = 19.5
+    renal_function: float = 1.0
+    region_o2: list[float] = field(default_factory=list)
+    ischemia_min: list[float] = field(default_factory=list)
+    lactate_prod: float = 1.0
+    lactate_rate: float = 0.0
+    vo2_uptake: float = 250.0
+    cvo2: float = 15.0
+    o2_deficit: float = 0.0
 
 
 @dataclass(slots=True)
@@ -403,6 +471,15 @@ class Neuro:
     convulsive_syncope: float = 0.0
     cushing: float = 0.0
     brain_dead: bool = False
+    cbf_demand: float = 1.0
+    o2_demand_mult: float = 1.0
+    global_depression: float = 1.0
+    concussion_loc: float = 0.0
+    consciousness: float = 1.0
+    cord_cardiac: float = 1.0
+    cord_region: list[float] = field(default_factory=list)
+    resp_pattern: int = 0
+    elastance: float = 0.11
 
 
 @dataclass(slots=True)
@@ -423,6 +500,10 @@ class Autonomic:
     sweat_drive: float = 0.0
     hr_target: float = 70.0
     stress: float = 0.0
+    anxiety: float = 0.0
+    tone_r: list[float] = field(default_factory=list)
+    tone_v: list[float] = field(default_factory=list)
+    cardiac_symp: float = 0.2
 
 
 @dataclass(slots=True)
@@ -444,6 +525,7 @@ class Thermal:
     heat_in_j: float = 0.0
     heat_out_j: float = 0.0
     stored_j: float = 0.0
+    infusion_heat_j: float = 0.0
 
 
 @dataclass(slots=True)
@@ -455,6 +537,7 @@ class Coag:
     inr: float = 1.0
     first_injury_t: float = -1.0
     tissue_injury: float = 0.0
+    txa_t: float = -1.0
 
 
 @dataclass(slots=True)
@@ -536,6 +619,14 @@ class BleedSite:
     active: bool = True
     t: float = 0.0
     dislodged: int = 0
+    g_eff: float = 0.0
+    node: int = -1
+    node_reg: int = -1
+    p_dest: float = 0.0
+    pf_eff: float = 1.0
+    clot_sbp: float = 120.0
+    fixed_rate: float = 0.0
+    fixed_now: float = 0.0
 
 
 @dataclass(slots=True)
@@ -599,6 +690,7 @@ class Patient:
     clothing: list[Covering] = field(default_factory=list)
     status: int = 0
     death_cause: str = ""
+    death_t: float = -1.0
     rng: PatientRNG = field(default_factory=PatientRNG)
     explain: ExplainBuffer = field(default_factory=ExplainBuffer)
     next_id: int = 1

@@ -1,0 +1,23 @@
+{
+  "_note": "O2 transport, lactate and acid-base, K+, glucose. DO2crit after Shibutani 1983 (~8 mL/kg/min) and Ronco 1993 (~4 mL/kg/min); lactate kinetics after Levraut 1998. See SOURCES.md.",
+  "q10_per_c": 0.07,
+  "symp_vo2_gain": 0.12,
+  "shiver_vo2_mult": 3.0,
+  "do2crit_ml_kg_min": 6.0,
+  "regional_demand_frac": {"brain": 0.2, "coronary": 0.1, "arm_L": 0.03, "arm_R": 0.03, "splanchnic": 0.25, "renal": 0.07, "trunk": 0.2, "leg_L": 0.06, "leg_R": 0.06},
+  "regional_max_extraction": {"brain": 0.6, "coronary": 0.85, "arm_L": 0.8, "arm_R": 0.8, "splanchnic": 0.6, "renal": 0.5, "trunk": 0.8, "leg_L": 0.8, "leg_R": 0.8},
+  "lactate_mmol_per_ml_o2_deficit": 0.055,
+  "lactate_vd_l_per_kg": 0.5,
+  "lactate_catechol_mmol_min": 1.5,
+  "lactate_clearance_l_min": 1.0,
+  "lactate_base_production_mmol_min": 1.0,
+  "hco3_buffer_frac": 0.8,
+  "hco3_vd_l_per_kg": 0.35,
+  "renal_hco3_tau_h": 12.0,
+  "k_ph_shift": 0.3,
+  "k_vd_l_per_kg": 0.2,
+  "k_renal_tau_h": 6.0,
+  "k_cell_uptake_tau_min": 40.0,
+  "glucose": {"vd_l_per_kg": 0.2, "base_production_mg_min": 140.0, "catechol_gain": 0.9, "shiver_use": 1.5, "seizure_use": 2.0, "insulin_gain": 3.0, "homeostasis_tau_min": 30.0},
+  "o2_debt_repay_frac": 0.3
+}

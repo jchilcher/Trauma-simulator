@@ -1,0 +1,47 @@
+{
+  "_note": "Intervention definitions (spec 13). duration_s is a [min, max] range drawn from the intervention RNG. Success probabilities are plausible field values, not clinical data.",
+  "interventions": {
+    "tourniquet": {
+      "name": "limb tourniquet", "category": "hemorrhage", "target": "limb",
+      "preconditions": [], "duration_s": [20.0, 45.0],
+      "options": {"placement": ["high_and_tight", "wound"], "tightness": ["occlusive", "partial", "venous"]},
+      "success_model": {"kind": "chance", "p": {"arm": 0.93, "leg": 0.85}, "fail_tightness": "partial"},
+      "effects": [{"kind": "tourniquet", "cuff_mmhg": {"venous": 45.0, "partial": 105.0, "occlusive": 320.0},
+                   "high_tight_below_top_m": 0.06, "above_wound_m": 0.06}],
+      "removal_effects": [{"kind": "reperfusion", "k_meq_per_min": 0.12, "lactate_mmol_per_min": 0.5}]
+    },
+    "tourniquet_adjust": {
+      "name": "tourniquet adjustment", "category": "hemorrhage", "target": "limb",
+      "preconditions": ["tourniquet_on_limb"], "duration_s": [5.0, 15.0],
+      "options": {"tightness": ["occlusive", "partial", "venous"]},
+      "success_model": {"kind": "chance", "p": {"arm": 0.97, "leg": 0.9}, "fail_tightness": "partial"},
+      "effects": [{"kind": "tourniquet_adjust"}]
+    },
+    "iv_access": {
+      "name": "IV access", "category": "circulation", "target": "limb",
+      "preconditions": ["arm_target"], "duration_s": [40.0, 120.0],
+      "success_model": {"kind": "chance", "p": 0.85, "shock_penalty": 0.35, "cold_penalty": 0.2},
+      "effects": [{"kind": "vascular_access", "route": "iv"}]
+    },
+    "io_access": {
+      "name": "IO access", "category": "circulation", "target": "limb",
+      "preconditions": [], "duration_s": [20.0, 50.0],
+      "success_model": {"kind": "chance", "p": 0.95},
+      "effects": [{"kind": "vascular_access", "route": "io"}]
+    },
+    "infuse": {
+      "name": "start infusion", "category": "circulation", "target": "patient",
+      "preconditions": ["vascular_access"], "duration_s": [10.0, 25.0],
+      "options": {"fluid": ["ns", "lr", "prbc", "plasma", "whole_blood", "platelets", "hts3", "hts23", "mannitol", "d10"],
+                  "mode": ["gravity", "pressure"]},
+      "success_model": {"kind": "always"},
+      "effects": [{"kind": "infusion"}]
+    },
+    "fluid_warmer": {
+      "name": "fluid warmer", "category": "circulation", "target": "patient",
+      "preconditions": [], "duration_s": [15.0, 30.0], "success_model": {"kind": "always"},
+      "effects": [{"kind": "flag", "flag": "fluid_warmer", "value": 1.0}],
+      "removal_effects": [{"kind": "flag", "flag": "fluid_warmer", "value": 0.0}]
+    }
+  }
+}

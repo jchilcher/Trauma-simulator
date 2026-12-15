@@ -52,6 +52,17 @@ def lesion(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[s
         pl.one_way = bool(params.get("tension", False))
         pl.air_ml += float(params.get("initial_ml", 0.0))
         return 0, ["%s pneumothorax %s" % ("tension" if pl.one_way else "simple", side)]
+    if typ == "controlled_bleed":
+        vol = float(params.get("volume_ml", 0.0))
+        if "fraction" in params:
+            vol = float(params["fraction"]) * p.blood.initial_ml
+        rate = float(params.get("rate_ml_min", 100.0)) / 60.0
+        if vol <= 0.0 or rate <= 0.0:
+            return 2, ["controlled_bleed needs volume_ml or fraction, and rate_ml_min"]
+        b = D.add_bleed(p, data, "arterial_line_" + str(injury_id), data.circ.aorta, "external", 0.0, "arterial",
+                        "no", 1.0, injury_id, -1, "", 0.0, vol, 0.0, 1.0, t)
+        b.fixed_rate = rate
+        return 0, ["controlled hemorrhage %.0f mL at %.0f mL/min" % (vol, rate * 60.0)]
     if typ == "hemothorax":
         comp = data.circ.index["trunk_bed"]
         D.add_bleed(p, data, "intercostal_arteries_" + side, comp, "pleural_" + side,

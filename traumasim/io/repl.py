@@ -134,6 +134,19 @@ HELP = """commands:
 def run_repl(seed: int = 1, scenario: str | None = None) -> int:
     r = Repl(seed)
     r.p(BANNER)
+    if scenario:
+        from traumasim.io.scenario import build_world, load_scenario, validate_scenario
+        sc = load_scenario(scenario)
+        errs = validate_scenario(sc)
+        if errs:
+            r.p("scenario errors:", "; ".join(errs))
+            return 1
+        r.world = build_world(sc, seed, interactive=True, data=r.data)
+        r.world.advance(0.01)
+        r.flush_events()
+        r.p("scenario: %s" % sc.get("name", ""))
+        if sc.get("description"):
+            r.p(sc["description"])
     while r.running:
         try:
             line = input("ts> ")

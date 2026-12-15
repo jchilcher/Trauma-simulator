@@ -72,6 +72,13 @@ def build_circ_index(tab: dict) -> CircIndex:
         ci.v0.append(float(c["v_ml"]) - float(c["c_ml_mmhg"]) * float(c["p_mmhg"]))
         ci.thoracic.append(bool(c.get("thoracic", False)))
         ci.frac.append(float(c["v_ml"]) / float(tab["reference_blood_volume_ml"]))
+        ci.p_ref.append(float(c["p_mmhg"]))
+        ci.v_ref.append(float(c["v_ml"]))
+    ci.ref_bv = float(tab["reference_blood_volume_ml"])
+    central = {"heart": 0, "pulm_art": 1, "pulm_ven": 2, "aorta": 3, "svc": 4, "ivc_thor": 5, "ivc_abd": 6}
+    for c in comps:
+        ci.kind_of.append(central.get(c["id"], 10 if c["kind"] == "bed" else 11))
+        ci.region_of.append(-1)
     ci.heart = ci.index["heart"]
     ci.pa = ci.index["pulm_art"]
     ci.pv = ci.index["pulm_ven"]
@@ -86,6 +93,16 @@ def build_circ_index(tab: dict) -> CircIndex:
         ci.bed.append(ci.index[rid + "_bed"])
         ci.ven.append(ci.index[rid + "_ven"])
         ci.drain.append(ci.index[r["drains_to"]])
+        ci.symp_r.append(float(r["symp_r"]))
+        ci.symp_v.append(float(r["symp_v"]))
+        ci.hydro.append(float(r["hydro_m"]))
+        ci.inlet.append(bool(r.get("thoracic_inlet", False)))
+        ci.flow_frac.append(float(r["flow_frac"]))
+        ri = len(ci.regions) - 1
+        ci.region_of[ci.index[rid + "_bed"]] = ri
+        ci.region_of[ci.index[rid + "_ven"]] = ri
+        if rid.startswith("arm_") or rid.startswith("leg_"):
+            ci.limb_regions[rid] = ri
     return ci
 
 

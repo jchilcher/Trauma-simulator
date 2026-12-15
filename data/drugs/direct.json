@@ -1,0 +1,8 @@
+{
+  "_note": "Drugs whose effect is a direct mass effect on blood composition rather than receptor PK/PD. Calcium content per gram of salt; TXA presets (CRASH-2 / TCCC 2 g IV). Not dosing guidance.",
+  "drugs": {
+    "calcium_chloride": {"kind": "calcium", "mmol_per_g": 6.8, "default_g": 1.0, "routes": ["iv", "io"]},
+    "calcium_gluconate": {"kind": "calcium", "mmol_per_g": 2.3, "default_g": 3.0, "routes": ["iv", "io"]},
+    "txa": {"kind": "txa", "full_dose_g": 2.0, "default_g": 2.0, "routes": ["iv", "io"]}
+  }
+}

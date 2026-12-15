@@ -1,0 +1,109 @@
+{
+ "_note": "Ventricular EDPVR P = A*(exp(k*(V-V0d))-1), ESPVR V = V0s + Pes/Emax (reference 5000 mL adult). The T2 Starling curve is the cycle-averaged form of the same elastance model used by T0. See SOURCES.md.",
+ "lv": {
+  "v0d": 10.0,
+  "A": 0.83,
+  "k": 0.0215,
+  "emax": 2.5,
+  "emin": 0.08,
+  "v0s": 5.0
+ },
+ "rv": {
+  "v0d": 15.0,
+  "A": 0.6,
+  "k": 0.022,
+  "emax": 0.6,
+  "emin": 0.05,
+  "v0s": 10.0
+ },
+ "atria": {
+  "v0": 40.0,
+  "c": 3.0
+ },
+ "pes_frac_sbp": 0.9,
+ "pa_sys_per_mean": 1.45,
+ "systole_s_at_rr1": 0.3,
+ "fill_tau_s": 0.2,
+ "af_fill_mult": 0.85,
+ "pp_compliance_mult": 1.0,
+ "map_form_factor": 0.333,
+ "map_form_hr_slope": 0.0012,
+ "age_stiffening_per_y_over_30": 0.008,
+ "contractility": {
+  "symp_gain": 0.8,
+  "ica_ref": 1.15,
+  "ica_slope": 0.6,
+  "ph_ref": 7.2,
+  "ph_slope": 1.2,
+  "temp_ref": 36.0,
+  "temp_slope": 0.03,
+  "ischemia_min": 0.25,
+  "min": 0.15,
+  "max": 2.2
+ },
+ "hr": {
+  "symp_gain": 0.9,
+  "para_gain": 0.7,
+  "min": 25.0,
+  "temp_ref": 36.0,
+  "temp_slope": 0.06
+ },
+ "pericardium": {
+  "reserve_ml": 0.0,
+  "a_mmhg": 1.0,
+  "b_ml": 55.0,
+  "hole_g_ml_s_mmhg": 0.4
+ },
+ "coronary": {
+  "o2_ref": 1.0,
+  "ischemia_cpp": 40.0,
+  "ischemia_rate": 0.01,
+  "recovery_rate": 0.002
+ },
+ "cpr": {
+  "co_frac_good": 0.27,
+  "depth_ref_cm": 5.0,
+  "rate_ref": 110.0,
+  "pp_mmhg": 45.0
+ },
+ "pea_sv_ml": 12.0,
+ "resp_var_dpit": 6.0,
+ "cardiac_index_l_min_m2": 3.0,
+ "rap0": 3.5,
+ "lap0": 7.0,
+ "ppa0": 15.0,
+ "ppv0": 8.0,
+ "pp0": 40.0,
+ "collapse_c_mult": 0.1,
+ "venous_collapse_mmhg": 0.0,
+ "iap_rest_mmhg": 0.0,
+ "auto_tau_s": 15.0,
+ "standing_pool_frac": 0.35,
+ "mmhg_per_m_blood": 77.8,
+ "pose_hydro": [
+  0.0,
+  0.0,
+  0.0,
+  0.55,
+  1.0
+ ],
+ "conduit_pf_default": 0.9,
+ "max_resistance_mult": 6.0,
+ "min_resistance_mult": 0.25,
+ "autoreg": {
+  "brain": {
+   "lo": 0.55,
+   "hi": 1.9,
+   "co2_slope": 0.03
+  },
+  "coronary": {
+   "lo": 0.25,
+   "hi": 1.6,
+   "demand": 1.0
+  },
+  "renal": {
+   "lo": 0.7,
+   "hi": 1.7
+  }
+ }
+}

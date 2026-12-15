@@ -1,0 +1,328 @@
+{
+ "name": "R2 controlled hemorrhage classes",
+ "description": "Four identical 70 kg males bled at 50 mL/min from t=60 s to 10, 25, 35 and 45% of blood volume. Each is checked 60 s after its bleed stops against broad ATLS class I-IV windows (widened toward observational data, see SOURCES.md).",
+ "seed": 2,
+ "patients": [
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_male"
+  }
+ ],
+ "timeline": [
+  {
+   "t": 60,
+   "command": {
+    "type": "injure",
+    "patient": 1,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1,
+     "rate_ml_min": 50
+    }
+   }
+  },
+  {
+   "t": 60,
+   "command": {
+    "type": "injure",
+    "patient": 2,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.25,
+     "rate_ml_min": 50
+    }
+   }
+  },
+  {
+   "t": 60,
+   "command": {
+    "type": "injure",
+    "patient": 3,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.35,
+     "rate_ml_min": 50
+    }
+   }
+  },
+  {
+   "t": 60,
+   "command": {
+    "type": "injure",
+    "patient": 4,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.45,
+     "rate_ml_min": 50
+    }
+   }
+  }
+ ],
+ "sample_s": 20,
+ "assertions": [
+  {
+   "t": 724,
+   "patient": 1,
+   "variable": "blood_loss_frac",
+   "op": "in",
+   "range": [
+    0.09,
+    0.11
+   ]
+  },
+  {
+   "t": 724,
+   "patient": 1,
+   "variable": "hr",
+   "op": "<",
+   "value": 100,
+   "description": "class I: HR < 100"
+  },
+  {
+   "t": 724,
+   "patient": 1,
+   "variable": "sbp",
+   "op": ">=",
+   "value": 100,
+   "description": "class I: SBP normal"
+  },
+  {
+   "t": 724,
+   "patient": 1,
+   "variable": "rr",
+   "op": "in",
+   "range": [
+    10,
+    20
+   ],
+   "description": "class I: RR 14-20 (broad)"
+  },
+  {
+   "t": 724,
+   "patient": 1,
+   "variable": "level",
+   "op": "<=",
+   "value": 1,
+   "description": "class I: alert or slightly anxious"
+  },
+  {
+   "t": 1630,
+   "patient": 2,
+   "variable": "blood_loss_frac",
+   "op": "in",
+   "range": [
+    0.24,
+    0.26
+   ]
+  },
+  {
+   "t": 1630,
+   "patient": 2,
+   "variable": "hr",
+   "op": "in",
+   "range": [
+    80,
+    125
+   ],
+   "description": "class II: HR 100-120 (broad)"
+  },
+  {
+   "t": 1630,
+   "patient": 2,
+   "variable": "sbp",
+   "op": ">=",
+   "value": 95,
+   "description": "class II: SBP normal"
+  },
+  {
+   "t": 1630,
+   "patient": 2,
+   "variable": "rr",
+   "op": "in",
+   "range": [
+    12,
+    30
+   ],
+   "description": "class II: RR 20-30 (broad)"
+  },
+  {
+   "t": 1630,
+   "patient": 2,
+   "variable": "level",
+   "op": "<=",
+   "value": 1,
+   "description": "class II: mildly anxious"
+  },
+  {
+   "t": 2234,
+   "patient": 3,
+   "variable": "blood_loss_frac",
+   "op": "in",
+   "range": [
+    0.34,
+    0.36
+   ]
+  },
+  {
+   "t": 2234,
+   "patient": 3,
+   "variable": "hr",
+   "op": "in",
+   "range": [
+    100,
+    155
+   ],
+   "description": "class III: HR 120-140 (broad)"
+  },
+  {
+   "t": 2234,
+   "patient": 3,
+   "variable": "sbp",
+   "op": "in",
+   "range": [
+    70,
+    105
+   ],
+   "description": "class III: SBP decreased"
+  },
+  {
+   "t": 2234,
+   "patient": 3,
+   "variable": "rr",
+   "op": "in",
+   "range": [
+    14,
+    40
+   ],
+   "description": "class III: RR 30-40 (broad)"
+  },
+  {
+   "t": 2234,
+   "patient": 3,
+   "variable": "level",
+   "op": "<=",
+   "value": 2,
+   "description": "class III: anxious, confused"
+  },
+  {
+   "t": 2837,
+   "patient": 4,
+   "variable": "blood_loss_frac",
+   "op": "in",
+   "range": [
+    0.44,
+    0.46
+   ]
+  },
+  {
+   "t": 2837,
+   "patient": 4,
+   "variable": "hr",
+   "op": ">",
+   "value": 120,
+   "description": "class IV: HR > 140 (broad)"
+  },
+  {
+   "t": 2837,
+   "patient": 4,
+   "variable": "sbp",
+   "op": "<",
+   "value": 90,
+   "description": "class IV: SBP greatly decreased"
+  },
+  {
+   "t": 2837,
+   "patient": 4,
+   "variable": "rr",
+   "op": ">",
+   "value": 18,
+   "description": "class IV: RR > 35 (broad)"
+  },
+  {
+   "t": 2837,
+   "patient": 4,
+   "variable": "level",
+   "op": "in",
+   "range": [
+    1,
+    4
+   ],
+   "description": "class IV: confused, lethargic"
+  },
+  {
+   "t_range": [
+    2237,
+    2837
+   ],
+   "patient": 4,
+   "variable": "alive",
+   "op": "==",
+   "value": 1,
+   "description": "class IV still alive at 45%"
+  },
+  {
+   "t": 2837,
+   "patients": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "variable": "shock_index",
+   "op": "increasing",
+   "description": "shock index rises with class"
+  },
+  {
+   "patient": 4,
+   "times": [
+    664,
+    1570,
+    2174,
+    2777
+   ],
+   "variable": "shock_index",
+   "op": "increasing",
+   "description": "shock index rises as one patient passes through the classes"
+  },
+  {
+   "t": 2837,
+   "patients": [
+    2,
+    3,
+    4
+   ],
+   "variable": "lactate",
+   "op": "increasing",
+   "min_step": 0.1,
+   "description": "lactate rising from class III"
+  },
+  {
+   "t": 1630,
+   "patient": 2,
+   "variable": "lactate",
+   "op": "<",
+   "value": 1.6,
+   "description": "no lactate rise in class II"
+  },
+  {
+   "t": 2837,
+   "patient": 4,
+   "variable": "lactate",
+   "op": ">",
+   "value": 1.8,
+   "description": "lactate raised in class IV"
+  }
+ ]
+}

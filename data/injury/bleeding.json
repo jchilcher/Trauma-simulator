@@ -2,7 +2,7 @@
   "_note": "Bleed-site conductances (mL/s per mmHg). Calibrated so an 8 mm femoral artery laceration bleeds ~10-15 mL/s at MAP 90; see SOURCES.md (hemorrhage).",
   "vessel_g_per_mm2": 0.0022,
   "partial_laceration_spasm": 0.15,
-  "transection_spasm": 0.55,
+  "transection_spasm": 0.25,
   "venous_g_mult": 1.6,
   "capillary_g_per_ml_tissue": 0.0002,
   "capillary_g_max": 0.02,

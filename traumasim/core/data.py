@@ -24,6 +24,17 @@ class CircIndex:
     c: list[float] = field(default_factory=list)
     thoracic: list[bool] = field(default_factory=list)
     frac: list[float] = field(default_factory=list)
+    p_ref: list[float] = field(default_factory=list)
+    v_ref: list[float] = field(default_factory=list)
+    symp_r: list[float] = field(default_factory=list)
+    symp_v: list[float] = field(default_factory=list)
+    hydro: list[float] = field(default_factory=list)
+    inlet: list[bool] = field(default_factory=list)
+    flow_frac: list[float] = field(default_factory=list)
+    ref_bv: float = 5000.0
+    kind_of: list[int] = field(default_factory=list)
+    region_of: list[int] = field(default_factory=list)
+    limb_regions: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(slots=True)

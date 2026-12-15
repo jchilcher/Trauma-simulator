@@ -1,7 +1,7 @@
 """Application of queued commands inside the core (status codes, no exceptions)."""
 from __future__ import annotations
 
-from traumasim.core.commands import Command, OK, ERR_UNKNOWN_PATIENT
+from traumasim.core.commands import Command, OK, ERR_UNKNOWN_PATIENT, ERR_DEAD
 from traumasim.core.enums import Severity
 from traumasim.core.events import Event
 
@@ -83,6 +83,25 @@ def apply_command(w, cmd: Command) -> int:
         w.touched_t[p.id] = w.t
         for m in msgs:
             log_event(w, p.id, "injury", Severity.WARNING if st == OK else Severity.NOTICE, m)
+        return st
+    if t in ("treat", "give_drug", "remove_device"):
+        p = w.patients.get(cmd.patient_id)
+        if p is None:
+            return ERR_UNKNOWN_PATIENT
+        if p.status == 2:
+            return ERR_DEAD
+        if t == "treat":
+            from traumasim.interventions.engine import treat
+            st, msg = treat(w, p, prm)
+        elif t == "give_drug":
+            from traumasim.pharm.give import give_drug
+            st, msg = give_drug(w, p, prm)
+        else:
+            from traumasim.interventions.engine import remove
+            st, msg = remove(w, p, prm)
+        w.touched_t[p.id] = w.t
+        if st != OK:
+            log_event(w, p.id, t, Severity.NOTICE, msg)
         return st
     if t == "set_pose":
         p = w.patients.get(cmd.patient_id)
