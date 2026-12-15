@@ -1,0 +1,31 @@
+{
+  "_note": "Coefficients for derived baselines. See data/SOURCES.md.",
+  "blood_volume_ml_per_kg": {"male": 70.0, "female": 65.0},
+  "blood_volume_fat_ref": {"male": 0.18, "female": 0.27},
+  "blood_volume_fat_coef": 0.9,
+  "hb_g_dl": {"male": {"mean": 15.0, "sd": 0.8, "lo": 13.5, "hi": 17.0}, "female": {"mean": 13.5, "sd": 0.8, "lo": 12.0, "hi": 15.5}},
+  "mchc_g_dl": 33.5,
+  "platelets_e9_l": {"mean": 250.0, "sd": 40.0, "lo": 160.0, "hi": 380.0},
+  "fibrinogen_g_l": {"mean": 3.0, "sd": 0.4, "lo": 2.0, "hi": 4.0},
+  "hr_rest": {"unfit": 80.0, "fit": 55.0, "sd": 4.0},
+  "max_hr_intercept": 220.0,
+  "mifflin": {"mass": 10.0, "height_cm": 6.25, "age": -5.0, "male": 5.0, "female": -161.0},
+  "j_per_ml_o2": 20.1,
+  "rq": 0.8,
+  "lung_ers1993": {
+    "male": {"tlc": [7.99, 0.0, -7.08], "frc": [2.34, 0.009, -1.09]},
+    "female": {"tlc": [6.60, 0.0, -5.79], "frc": [2.24, 0.001, -1.00]}
+  },
+  "vt_ml_per_kg_ibw": 7.0,
+  "dead_space_ml_per_kg_ibw": 2.2,
+  "rr_rest": 14.0,
+  "ibw": {"male": 50.0, "female": 45.5, "per_cm_over_152": 0.91},
+  "specific_heat_j_kg_k": 3490.0,
+  "ecf_l_per_kg": 0.2,
+  "interstitial_frac_of_ecf": 0.75,
+  "icf_l_per_kg": 0.4,
+  "plasma_protein_g_dl": 7.0,
+  "map_set": 93.0,
+  "glucose_mg_dl": 90.0,
+  "chest_wall_mm": {"base": 30.0, "per_bmi_over_20": 2.5, "female_add": 4.0, "sd": 6.0, "lo": 15.0, "hi": 80.0}
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["templates", "demographics", "traits"],
+  "definitions": {
+    "bn": {"type": "object", "required": ["mean", "sd", "lo", "hi"], "properties": {
+      "mean": {"type": "number"}, "sd": {"type": "number", "minimum": 0},
+      "lo": {"type": "number"}, "hi": {"type": "number"}}}
+  },
+  "properties": {
+    "templates": {"type": "object", "additionalProperties": {"type": "object", "properties": {
+      "sex": {"enum": ["male", "female", "random"]},
+      "age": {"type": "array", "items": {"type": "number", "minimum": 18, "maximum": 65}}}}},
+    "demographics": {"type": "object", "required": ["male", "female", "age_max"]},
+    "traits": {"type": "object", "properties": {
+      "baro_gain": {"$ref": "#/definitions/bn"}, "catechol_sens": {"$ref": "#/definitions/bn"},
+      "pain_tolerance": {"$ref": "#/definitions/bn"}, "seizure_threshold": {"$ref": "#/definitions/bn"},
+      "shiver_gain": {"$ref": "#/definitions/bn"}, "coag_reserve": {"$ref": "#/definitions/bn"},
+      "hemorrhage_tolerance": {"$ref": "#/definitions/bn"}, "autoreg_lower_mmhg": {"$ref": "#/definitions/bn"},
+      "airway_difficulty": {"$ref": "#/definitions/bn"}, "vasovagal": {"$ref": "#/definitions/bn"},
+      "language_left_prob": {"type": "number", "minimum": 0, "maximum": 1}}}
+  }
+}

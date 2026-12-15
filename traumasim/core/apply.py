@@ -1,0 +1,87 @@
+"""Application of queued commands inside the core (status codes, no exceptions)."""
+from __future__ import annotations
+
+from traumasim.core.commands import Command, OK, ERR_UNKNOWN_PATIENT
+from traumasim.core.enums import Severity
+from traumasim.core.events import Event
+
+
+def log_event(w, pid: int, kind: str, sev: int, text: str) -> Event:
+    return w.event_log.add(Event(w.t, pid, kind, sev, text))
+
+
+def apply_command(w, cmd: Command) -> int:
+    from traumasim.physio.init import create_patient
+    t = cmd.type
+    prm = cmd.params
+    w.log_command(cmd)
+    if t == "spawn":
+        n = int(prm.get("n", 1))
+        template = str(prm.get("template", "adult"))
+        for i in range(n):
+            pid = int(prm["id"]) if ("id" in prm and n == 1) else w.next_patient_id
+            if pid in w.patients:
+                pid = w.next_patient_id
+            if pid >= w.next_patient_id:
+                w.next_patient_id = pid + 1
+            p = create_patient(w, pid, template, prm.get("demographics", {}))
+            w.patients[pid] = p
+            w.order.append(pid)
+            w.order.sort()
+            from traumasim.core.scheduler import schedule_patient
+            schedule_patient(w, p, w.clock.tick)
+            log_event(w, pid, "spawn", Severity.INFO,
+                      "patient %d spawned (%s, %s, %d y, %.0f kg)" % (
+                          pid, template, "M" if p.demographics.sex == 0 else "F",
+                          int(p.demographics.age), p.demographics.mass_kg))
+            if not w.focus_ids and w.config.default_focus > 0:
+                w.focus_ids.append(pid)
+        return OK
+    if t == "despawn":
+        if cmd.patient_id not in w.patients:
+            return ERR_UNKNOWN_PATIENT
+        del w.patients[cmd.patient_id]
+        w.order.remove(cmd.patient_id)
+        if cmd.patient_id in w.focus_ids:
+            w.focus_ids.remove(cmd.patient_id)
+        return OK
+    if t == "focus":
+        ids = prm.get("ids")
+        if ids is None:
+            ids = [cmd.patient_id]
+        w.focus_ids = [int(i) for i in ids if int(i) in w.patients][: w.config.max_focus]
+        return OK
+    if t == "pin":
+        p = w.patients.get(cmd.patient_id)
+        if p is None:
+            return ERR_UNKNOWN_PATIENT
+        p.pinned = bool(prm.get("on", True))
+        return OK
+    if t == "set_env":
+        env = w.environment
+        for k in prm:
+            if hasattr(env, k):
+                cur = getattr(env, k)
+                setattr(env, k, type(cur)(prm[k]))
+        return OK
+    if t == "time":
+        if "speed" in prm:
+            w.clock.speed = float(prm["speed"])
+        return OK
+    if t == "set_config":
+        for k in prm:
+            if hasattr(w.config, k):
+                cur = getattr(w.config, k)
+                setattr(w.config, k, type(cur)(prm[k]))
+        return OK
+    if t == "set_pose":
+        p = w.patients.get(cmd.patient_id)
+        if p is None:
+            return ERR_UNKNOWN_PATIENT
+        p.pose = int(prm.get("pose", 0))
+        return OK
+    return OK
+
+
+def record_world_periodic(w) -> None:
+    pass
