@@ -97,6 +97,11 @@ class CardioT0:
     sbp_exp_max: float = 0.0
     paradox_mmhg: float = 0.0
     paradox_win_t: float = 0.0
+    resp_phase: float = 0.0
+    pit_inst: float = -4.0
+    sv_beat: float = 70.0
+    beat_max: float = 120.0
+    beat_min: float = 80.0
 
 
 @dataclass(slots=True)

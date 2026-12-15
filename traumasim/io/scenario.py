@@ -76,6 +76,8 @@ VARIABLES = {
     "dbp": lambda p: p.cv.dbp,
     "map": lambda p: p.cv.map,
     "pulse_pressure": lambda p: p.cv.pulse_pressure,
+    "pulsus": lambda p: p.cv.t0.paradox_mmhg,
+    "resp_var": lambda p: p.cv.resp_var,
     "shock_index": lambda p: p.cv.hr / p.cv.sbp if p.cv.sbp > 1.0 else 99.0,
     "co": lambda p: p.cv.co,
     "sv": lambda p: p.cv.sv,

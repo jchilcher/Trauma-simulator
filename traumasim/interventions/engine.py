@@ -265,6 +265,16 @@ def apply_effect(p, w, dev: Device, e: dict, ok: bool, sm: dict) -> None:
         p.clothing.append(cov)
         dev.outcome = "applied " + cov.id
         return
+    if k == "pleural_vent":
+        side = 1 if dev.sparams.get("side", "left") == "right" else 0
+        pl = p.resp.pleura[side]
+        pl.vent = True
+        dev.outcome = "needle decompression %s" % dev.sparams.get("side", "left")
+        return
+    if k == "pleural_unvent":
+        side = 1 if dev.sparams.get("side", "left") == "right" else 0
+        p.resp.pleura[side].vent = False
+        return
     if k == "reperfusion":
         ci = w.data.circ
         i = ci.region_index.get(dev.target, -1)

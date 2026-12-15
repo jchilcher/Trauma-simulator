@@ -98,3 +98,50 @@ R18 hypoglycaemia (tremor, sweating, confusion, seizure; dextrose reverses), R19
   36-46x real time; circulation ~61 us and neuro ~27 us dominate. This is above the 16.4 budget of
   150 us; the budget is an M9/R20 gate and T2 is targeted for optimization there (the heavy neuro and
   thermal subsystems can move to their sub-tick rates and skip inactive patients).
+
+## M4 — tiers, T0 pulsatile circulation, breath-resolved respiration
+
+What works:
+- Tier model wired end to end (traumasim/physio/tiers.py over the existing scheduler): a
+  focused patient is promoted to T0 and runs the fast group every master tick (100 Hz),
+  with the CV overlay sub-stepped to 200 Hz and respiration to 50 Hz; demotion and
+  speed-driven mode changes fall back to T1/T2 unchanged.
+- T0 pulsatile circulation (traumasim/physio/cardio_t0.py): a beat-resolved windkessel
+  aorta driven by a half-sine ejection of each beat's stroke volume, anchored to the
+  quasi-steady operating point (MAP, SV, CVP, SVR, arterial compliance) that circulation.step
+  produces in every tier. It publishes beat-resolved SBP/DBP, instantaneous aortic pressure
+  and pulse pressure while MAP/CO/CVP stay the canonical means.
+- Breath-resolved respiration in T0: a breath-phase oscillator produces the instantaneous
+  intrathoracic pressure (most negative at end-inspiration), zero-mean about the
+  breath-averaged pleural pressure; it modulates per-beat filling.
+- Pulsus paradoxus: per-beat stroke volume swings with the breath, amplified by pericardial
+  constraint (tamponade) and raised intrathoracic pressure (tension). Reported as the
+  respiratory systolic swing (`pulsus`, and cv.resp_var). Resting pulsus ~3 mmHg; tamponade
+  drives it past 17 mmHg before decompensation.
+- Needle decompression intervention (data/interventions/kit.json + engine pleural_vent/
+  pleural_unvent effects): vents the injured hemithorax, converting a tension to a simple
+  pneumothorax — relieves the tension (pressure, venous return, rate, blood pressure recover)
+  without re-expanding the lung.
+
+Reference scenarios passing (added to the M4 gate):
+- R5 tension pneumothorax, needle decompression (T0): progressive hypoxia, rising CVP,
+  compensatory tachycardia and falling MAP as air accumulates under pressure; needle
+  decompression reverses the hemodynamics within a minute while oxygenation only partly
+  recovers. 8/8 assertions.
+- R6 cardiac tamponade to PEA (T0): rising CVP, narrowing pulse pressure, pulsus paradoxus
+  > 10 mmHg (beat-resolved, T0 only) and tachycardia, progressing untreated to pulseless
+  electrical activity. 6/6 assertions.
+
+Tier tests (tests/test_tiers.py, 7 tests):
+- T0 runs in focus; MAP/HR/CO parity T0 vs T2 at rest and during hemorrhage (within
+  MAP +-10%, HR +-10%, CO +-15%); promotion/demotion round trips conserve blood volume
+  exactly and keep MAP within 5% (direct and through the scheduler); 200 Hz beat loop stays
+  bounded and beat-resolved (SBP>DBP, physiologic pulse pressure, resting pulsus < 8 mmHg);
+  T0 cycle-mean MAP matches the quasi-steady MAP within 3%.
+
+Tests: full suite 74 passed (was 65 at end of M3: +R5, +R6, +7 tier tests).
+
+Perf (one focused T0 patient, reference_male, this container): 600 s of sim in 6.4 s wall =
+93x real time, ~107 us per master tick, ~1.1% of a core. Four focused T0 patients therefore
+cost roughly 4-5% of a core, within the T0 budget; T2 background patients are unchanged and
+remain the M9/R20 optimization target.

@@ -11,6 +11,7 @@ from traumasim.io.scenario import load_scenario, run_scenario, validate_scenario
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REF = os.path.join(ROOT, "scenarios", "reference")
 GATED = ["R1_rest", "R2_hemorrhage_classes", "R3_femoral_gsw_tourniquet", "R4_venous_tourniquet",
+         "R5_tension_pneumothorax_needle", "R6_cardiac_tamponade_pea",
          "R14_massive_transfusion",
          "R7_epidural_lucid_interval", "R8_diffuse_tbi_secondary_insult",
          "R9_contusion_seizure_midazolam", "R10_complete_c5_cord",

@@ -1,0 +1,26 @@
+{
+ "name": "R6 cardiac tamponade, untreated to PEA (T0)",
+ "description": "A focused casualty has a stab wound to the heart bleeding into the pericardium. As the pericardial sac fills, the pressure around the heart rises and chamber filling is progressively squeezed: central venous pressure climbs, stroke volume and pulse pressure fall, and the heart races to compensate. Because the stiff, full pericardium forces the ventricles to share a fixed space, filling swings sharply with each breath, producing a large pulsus paradoxus (the beat-resolved systolic pressure that only the pulsatile T0 model exposes). Untreated, filling fails and the rhythm becomes pulseless electrical activity: an organized rhythm with no effective output.",
+ "seed": 6,
+ "config": {"t0_enabled": true},
+ "patients": [{"template": "reference_male"}],
+ "focus": [1],
+ "timeline": [
+  {"t": 5, "command": {"type": "injure", "patient": 1, "params": {"mechanism": "lesion", "type": "tamponade", "g": 0.05}}}
+ ],
+ "sample_s": 5,
+ "assertions": [
+  {"patient": 1, "variable": "cvp", "op": "increasing", "times": [15, 35, 55],
+   "description": "rising central venous pressure as the pericardium fills"},
+  {"patient": 1, "variable": "pulse_pressure", "op": "decreasing", "times": [15, 35, 55],
+   "description": "narrowing pulse pressure as stroke volume is squeezed"},
+  {"t_range": [45, 70], "patient": 1, "variable": "pulsus", "op": ">", "value": 10.0, "mode": "any",
+   "description": "pulsus paradoxus exceeds 10 mmHg (beat-resolved, T0 only)"},
+  {"t_range": [45, 70], "patient": 1, "variable": "hr", "op": ">", "value": 110, "mode": "any",
+   "description": "compensatory tachycardia before decompensation"},
+  {"t_range": [105, 160], "patient": 1, "variable": "rhythm", "op": "==", "value": 5, "mode": "all",
+   "description": "untreated tamponade arrests in pulseless electrical activity"},
+  {"t": 160, "patient": 1, "variable": "map", "op": "<", "value": 30,
+   "description": "no effective cardiac output in PEA"}
+ ]
+}

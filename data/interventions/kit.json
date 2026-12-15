@@ -308,6 +308,34 @@
      "duration_s": 36000.0
     }
    ]
+  },
+  "needle_decompression": {
+   "name": "needle decompression",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    10,
+    20
+   ],
+   "options": {
+    "side": [
+     "left",
+     "right"
+    ]
+   },
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "pleural_vent"
+    }
+   ],
+   "removal_effects": [
+    {
+     "kind": "pleural_unvent"
+    }
+   ]
   }
  }
 }

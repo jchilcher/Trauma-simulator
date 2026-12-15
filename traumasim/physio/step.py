@@ -24,7 +24,7 @@ every master step.
 from __future__ import annotations
 
 from traumasim.core.enums import LifeStatus
-from traumasim.physio import autonomic, blood, circulation, coag, cord, events, eyes, fluids, gas
+from traumasim.physio import autonomic, blood, cardio_t0, circulation, coag, cord, events, eyes, fluids, gas
 from traumasim.physio import burns, hemorrhage, intracranial, metabolic, msk, neuro, pain, resp, rhythm, seizure
 from traumasim.physio import skin, thermal
 from traumasim.interventions import engine as iv_engine
@@ -62,6 +62,9 @@ def step_patient(p, w, mode: int, dt_fast: float, do_resp: bool, dt_resp: float,
         lost = hemorrhage.finish(p, w, dtc, lk, phs)
         blood.remove_whole(p, lost, v_before)
         blood.derive(p, w)
+        # T0 overlay: beat-resolved pulsatile pressure on top of the canonical mean
+        if mode == MODE_T0 and p.cv.t0.active:
+            cardio_t0.step(p, w, dtc)
     # 5. respiration and gas exchange
     if do_resp:
         resp.step(p, w, dt_resp)

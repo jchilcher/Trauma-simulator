@@ -130,3 +130,11 @@ the range is noted. Nothing here is medical guidance.
 - Minto CF, Schnider TW, et al., 1997. Influence of age and gender on the pharmacokinetics and pharmacodynamics of remifentanil / the effect-site model. *Anesthesiology* 86:10-33. (effect-site compartment)
 - Clements JA, Nimmo WS, 1981. Pharmacokinetics and analgesic effect of ketamine in man. *Br J Anaesth* 53:27-30. (ketamine).
 - Olofsen E, et al., 2010. Naloxone reversal of morphine- and buprenorphine-induced respiratory depression. *Anesthesiology* 112:1417-1427. (competitive antagonism). Doses are simulation parameters, not clinical guidance.
+
+## Pulsatile circulation and pulsus paradoxus (M4)
+- Westerhof N, Lankhaar JW, Westerhof BE, 2009. The arterial Windkessel. *Med Biol Eng Comput* 47:131-141. (two-element windkessel aorta: C and R, diastolic pressure decay)
+- Suga H, Sagawa K, 1974. Instantaneous pressure-volume relationships and their ratio in the excised, supported canine left ventricle. *Circ Res* 35:117-126. (time-varying elastance; ESPVR/EDPVR shared with the quasi-steady cardiac curve)
+- Guyton AC, 1955. Determination of cardiac output by equating venous return curves with cardiac response curves. *Physiol Rev* 35:123-129. (venous-return / cardiac-function balance underlying tier parity)
+- Spodick DH, 2003. Acute cardiac tamponade. *N Engl J Med* 349:684-690. (tamponade: rising CVP, narrowing pulse pressure, pulsus paradoxus, PEA)
+- Shabetai R, 2004. Pulsus paradoxus: definition and mechanism. (respiratory ventricular interdependence under a constrained pericardium as the mechanism amplifying the inspiratory systolic fall)
+- Leigh-Smith S, Harris T, 2005. Tension pneumothorax — time for a re-think? *Emerg Med J* 22:8-16. (tension physiology: progressive hypoxia then obstructive shock; needle decompression relieves tension without re-expanding the lung)
