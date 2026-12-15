@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 from traumasim.core.units import KELVIN, R_GAS
+from traumasim.anatomy.graph import mark
 
 
 def omega(tab: dict, surface_c: float, skin_c: float, duration_s: float, depth_m: float) -> float:
@@ -60,7 +61,7 @@ def burn(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[str
             s.burn_depth = depth
         s.burn_frac = min(1.0, max(s.burn_frac, frac))
         s.burn_omega = max(s.burn_omega, o_basal)
-        s.touched = True
+        mark(p, s)
         if depth >= 2:
             total += s.tbsa_frac * s.burn_frac
         if depth == 3:

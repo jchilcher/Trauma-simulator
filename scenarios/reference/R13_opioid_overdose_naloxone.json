@@ -1,0 +1,31 @@
+{
+ "name": "R13 opioid overdose reversed by naloxone",
+ "description": "A large intravenous fentanyl dose (0.4 mg) produces pinpoint pupils and depresses the respiratory drive: the rate falls and oxygen saturation drops. Naloxone (0.4 mg IV) given 16 min later competitively displaces the opioid at the receptor, restoring ventilation and oxygenation.",
+ "seed": 13,
+ "patients": [{"template": "reference_male"}],
+ "timeline": [
+  {"t": 2, "command": {"type": "treat", "patient": 1,
+    "params": {"action": "iv_access", "target": "arm_L", "force_success": 1, "duration_s": 1}}},
+  {"t": 10, "command": {"type": "give_drug", "patient": 1,
+    "params": {"drug": "fentanyl", "dose_mg": 0.4, "route": "iv"}}},
+  {"t": 960, "command": {"type": "give_drug", "patient": 1,
+    "params": {"drug": "naloxone", "dose_mg": 0.4, "route": "iv"}}}
+ ],
+ "sample_s": 30,
+ "assertions": [
+  {"t_range": [120, 900], "patient": 1, "variable": "pupil_l", "op": "<", "value": 2.5,
+   "description": "opioid effect: pinpoint pupils (mm)"},
+  {"t_range": [60, 240], "patient": 1, "variable": "rr", "op": "<", "value": 10, "mode": "any",
+   "description": "respiratory rate falls"},
+  {"t_range": [180, 600], "patient": 1, "variable": "spo2", "op": "<", "value": 0.75, "mode": "any",
+   "description": "oxygen saturation drops"},
+  {"t": 960, "patient": 1, "variable": "resp_depression", "op": ">", "value": 0.7,
+   "description": "profound respiratory depression just before naloxone"},
+  {"patient": 1, "times": [960, 1020, 1050], "variable": "resp_depression", "op": "decreasing",
+   "description": "naloxone displaces the opioid: respiratory depression lifts"},
+  {"t_range": [990, 1050], "patient": 1, "variable": "rr", "op": ">", "value": 13, "mode": "any",
+   "description": "naloxone restores respiratory rate"},
+  {"t_range": [990, 1200], "patient": 1, "variable": "spo2", "op": ">=", "value": 0.94, "mode": "any",
+   "description": "naloxone restores oxygenation"}
+ ]
+}

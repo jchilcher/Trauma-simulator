@@ -51,7 +51,8 @@
         "additionalProperties": false,
         "properties": {
           "template": {"type": "string"},
-          "demographics": {"type": "object"}
+          "demographics": {"type": "object"},
+          "wet_clothing": {"type": "number", "minimum": 0, "maximum": 1}
         }
       }
     },

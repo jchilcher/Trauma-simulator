@@ -39,6 +39,8 @@
   "splanchnic_vessels_peritoneal": ["celiac_trunk", "splenic_artery", "hepatic_artery", "sma", "ima", "portal_vein", "hepatic_veins"],
   "intracranial_vessels": {"middle_meningeal": "epidural", "dural_sinuses": "subdural", "aca": "iph", "mca": "iph", "pca": "iph",
                            "communicating_arteries": "sah", "basilar_artery": "sah"},
+  "bridging_vein_g": 0.007,
+  "brain_parenchymal_g": 0.01,
   "clot_dislodge_sbp": 95.0,
   "clot_dislodge_rate": 0.01
 }

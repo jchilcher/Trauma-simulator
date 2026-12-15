@@ -50,5 +50,8 @@ def get(p, sid: str):
     return p.body.structures.get(sid)
 
 
-def mark(s) -> None:
-    s.touched = True
+def mark(p, s) -> None:
+    """Flag a structure as changed (serialized, and scanned by pain and signs)."""
+    if not s.touched:
+        s.touched = True
+        p.body.touched_ids.append(s.id)

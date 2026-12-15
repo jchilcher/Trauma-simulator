@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+from traumasim.anatomy.graph import mark
 from traumasim.anatomy.structures import DamageRecord
 from traumasim.core.enums import Fracture, CordInjury
 from traumasim.core.patient import BleedSite, Wound
@@ -35,10 +36,10 @@ def limb_of(region: str) -> str:
     return lb + "_" + side
 
 
-def record(s, t: float, injury_id: int, mech: str, amount: float, note: str) -> None:
+def record(p, s, t: float, injury_id: int, mech: str, amount: float, note: str) -> None:
     s.damage.append(DamageRecord(t, injury_id, mech, amount, note))
     s.integrity = max(0.0, s.integrity - amount)
-    s.touched = True
+    mark(p, s)
 
 
 def circ_index(data, comp: str, vtype: str) -> int:
@@ -120,7 +121,7 @@ def damage_vessel(p, data, sid: str, lumen: float, transected: bool, injury_id: 
     if transected:
         s.transected = True
         s.lumen_damage = 1.0
-    record(s, t, injury_id, mech, lumen, "transected" if transected else "laceration %d%%" % int(lumen * 100))
+    record(p, s, t, injury_id, mech, lumen, "transected" if transected else "laceration %d%%" % int(lumen * 100))
     d = s.diameter_mm
     area = math.pi * d * d / 4.0
     if s.transected:
@@ -138,14 +139,6 @@ def damage_vessel(p, data, sid: str, lumen: float, transected: bool, injury_id: 
     char = "arterial" if s.vtype == "artery" else "venous"
     add_bleed(p, data, sid, comp, dest, g, char, s.compressible, s.pressure_frac, injury_id, wound_id,
               s.region, y, 0.0, spasm, retract, t)
-    if dest.startswith("intracranial:"):
-        parts = dest.split(":")
-        space = int(parts[2])
-        rate_g = g * 0.02
-        if s.vtype == "artery":
-            p.neuro.hem_rate_art[space] += rate_g
-        else:
-            p.neuro.hem_rate_ven[space] += rate_g
     return "%s %s" % (s.name, "transected" if s.transected else "lacerated")
 
 
@@ -165,7 +158,7 @@ def fracture_bone(p, data, sid: str, kind: int, open_fx: bool, injury_id: int, w
     if kind >= Fracture.SIMPLE:
         s.displacement_mm = max(s.displacement_mm, rng.range(2.0, 15.0) * (1.5 if kind == Fracture.COMMINUTED else 1.0))
         s.angulation_deg = max(s.angulation_deg, rng.range(0.0, 25.0) * (1.5 if kind == Fracture.COMMINUTED else 1.0))
-    record(s, t, injury_id, mech, 0.3 if kind == Fracture.INCOMPLETE else (0.6 if kind == Fracture.SIMPLE else 0.85),
+    record(p, s, t, injury_id, mech, 0.3 if kind == Fracture.INCOMPLETE else (0.6 if kind == Fracture.SIMPLE else 0.85),
            ["", "incomplete", "simple", "comminuted"][kind] + (" open" if open_fx else "") + " fracture")
     if s.bleed_capacity_ml > 0.0 and kind >= Fracture.SIMPLE:
         g = bt["fracture_g"]["comminuted" if kind == Fracture.COMMINUTED else "simple"]
@@ -211,7 +204,7 @@ def damage_organ(p, data, sid: str, dmg: float, injury_id: int, wound_id: int, x
     if grade <= s.injury_grade:
         return ""
     s.injury_grade = grade
-    record(s, t, injury_id, mech, min(1.0, dmg), "grade %d injury" % grade)
+    record(p, s, t, injury_id, mech, min(1.0, dmg), "grade %d injury" % grade)
     ot = s.organ_type
     msg = "%s injury (grade %d)" % (s.name, grade)
     if ot == "lung":
@@ -279,7 +272,8 @@ def damage_nerve(p, sid: str, loss: float, injury_id: int, mech: str, t: float) 
     if s is None or loss <= 0.01:
         return ""
     s.conduction = max(0.0, s.conduction * (1.0 - min(1.0, loss)))
-    record(s, t, injury_id, mech, loss, "conduction %d%%" % int(s.conduction * 100))
+    record(p, s, t, injury_id, mech, loss, "conduction %d%%" % int(s.conduction * 100))
+    p.neuro.cord_dirty = True
     if s.nerve_type == "sympathetic_chain":
         idx = 0 if s.side == "L" else 1
         p.neuro.horner[idx] = max(p.neuro.horner[idx], 1.0 - s.conduction)
@@ -293,8 +287,9 @@ def damage_cord(p, sid: str, dmg: float, injury_id: int, mech: str, t: float) ->
     s.cord_integrity = max(0.0, s.cord_integrity - dmg)
     s.injury = CordInjury.COMPLETE if s.cord_integrity < 0.2 else CordInjury.INCOMPLETE
     s.edema = min(1.0, s.edema + 0.3 * dmg)
-    record(s, t, injury_id, mech, dmg, "cord %s" % ("complete" if s.injury == CordInjury.COMPLETE else "incomplete"))
+    record(p, s, t, injury_id, mech, dmg, "cord %s" % ("complete" if s.injury == CordInjury.COMPLETE else "incomplete"))
     update_cord_summary(p)
+    p.neuro.cord_dirty = True
     return "spinal cord %s injury (%s)" % (s.level, "complete" if s.injury == CordInjury.COMPLETE else "incomplete")
 
 
@@ -312,17 +307,27 @@ def update_cord_summary(p) -> None:
             n.cord_level_any = s.level_index
 
 
-def damage_brain(p, idx: int, dmg: float, injury_id: int, penetrating: bool) -> str:
+def damage_brain(p, data, idx: int, dmg: float, injury_id: int, penetrating: bool, t: float) -> str:
     r = p.neuro.regions[idx]
     r.damage_irreversible = min(1.0, r.damage_irreversible + 0.6 * dmg)
     r.contusion = min(1.0, r.contusion + dmg)
     r.edema_ml += 15.0 * dmg
     space = BRAIN_SPACE[idx]
     if penetrating:
-        p.neuro.hem_rate_art[space] += 0.01 * dmg
+        add_intracranial_source(p, data, "parenchymal_vessels_" + r.id, "iph", space,
+                                data.t("injury/bleeding")["brain_parenchymal_g"] * dmg, "arterial", injury_id, t)
     p.neuro.tbi_severity = min(1.0, p.neuro.tbi_severity + 0.5 * dmg)
     p.neuro.autoreg_impair = min(1.0, p.neuro.autoreg_impair + 0.5 * dmg)
     return "brain injury: %s" % r.id.replace("brain_", "").replace("_", " ")
+
+
+def add_intracranial_source(p, data, src: str, kind: str, space: int, g: float, character: str,
+                            injury_id: int, t: float) -> BleedSite:
+    """A bleeding source inside the skull that is not a named vessel (bridging veins,
+    contused parenchyma). It drains the brain bed so the volume stays in the ledger."""
+    comp = data.circ.index["brain_bed"]
+    return add_bleed(p, data, src, comp, "intracranial:%s:%d" % (kind, space), g, character, "no", 1.0,
+                     injury_id, -1, "head", 1.65, 0.0, 0.0, 1.0, t)
 
 
 def damage_muscle(p, data, sid: str, dmg: float, vol_ml: float, injury_id: int, wound_id: int,
@@ -330,7 +335,7 @@ def damage_muscle(p, data, sid: str, dmg: float, vol_ml: float, injury_id: int, 
     s = p.body.structures.get(sid)
     if s is None or dmg <= 0.01:
         return
-    record(s, t, injury_id, mech, min(1.0, dmg), "muscle damage")
+    record(p, s, t, injury_id, mech, min(1.0, dmg), "muscle damage")
     s.excess_volume_ml += 20.0 * dmg
     bt = data.t("injury/bleeding")
     g = min(bt["capillary_g_max"], bt["capillary_g_per_ml_tissue"] * vol_ml + 0.002 * dmg)

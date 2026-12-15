@@ -139,10 +139,6 @@ class SkinRegion(Structure):
     thermal_segment: int = 1
     circ_region: str = "trunk"
     cord_level_index: int = 0
-    perfusion: float = 1.0
-    temp_c: float = 33.0
-    sweat: float = 0.0
-    wetness: float = 0.0
     burn_depth: int = 0
     burn_frac: float = 0.0
     burn_omega: float = 0.0

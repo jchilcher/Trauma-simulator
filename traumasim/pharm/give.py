@@ -31,6 +31,11 @@ def give_drug(w, p, params: dict) -> tuple[int, str]:
             c.txa = min(1.0, c.txa + frac)
             if c.txa_t < 0.0:
                 c.txa_t = w.t
+        elif d["kind"] == "glucose":
+            p.blood.glucose_load_mg += g * 1000.0
         log_event(w, p.id, "drug", Severity.INFO, "%s %.1f g %s" % (drug.replace("_", " "), g, route))
         return OK, "given"
+    from traumasim.pharm import pkpd
+    if drug in pkpd.table(w):
+        return pkpd.give(w, p, drug, params)
     return ERR_BAD_PARAMS, "unknown drug '%s'" % drug

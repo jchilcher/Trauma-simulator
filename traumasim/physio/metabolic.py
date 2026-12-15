@@ -28,11 +28,16 @@ def step(p, w, dt: float) -> None:
     ds = p.autonomic.catechol - s0
     if ds > 0.0:
         dem *= 1.0 + mt["symp_vo2_gain"] * ds
+    # Skeletal-muscle activity (shivering, convulsion, agitation) raises whole-body VO2,
+    # but the extra demand is borne by the working muscle, not by the heart, brain or
+    # viscera: keep it separate so it is distributed to the muscle beds below.
+    dem_rest = dem
     dem *= 1.0 + p.thermal.shiver * (mt["shiver_vo2_mult"] - 1.0)
     dem *= m.seizure_mult
     dem *= 1.0 + 0.5 * m.agitation
     if p.status == 2:
         dem *= 0.05
+        dem_rest *= 0.05
     m.vo2_demand = dem
     # delivery and supply-dependent consumption
     qlpm = cv.q * 0.06
@@ -48,6 +53,8 @@ def step(p, w, dt: float) -> None:
     # global delivery is above critical (vasoconstricted gut, skin and muscle).
     rd = mt["regional_demand_frac"]
     rx = mt["regional_max_extraction"]
+    sw = mt["shiver_demand_frac"]
+    muscle_extra = dem - dem_rest
     nreg = len(ci.regions)
     reg_def = 0.0
     trapped = 0.0
@@ -56,7 +63,7 @@ def step(p, w, dt: float) -> None:
         name = ci.regions[i]
         q = cv.flows[i] * 0.06
         di = q * m.cao2 * 10.0 * rx[name]
-        need = dem * rd[name]
+        need = dem_rest * rd[name] + muscle_extra * sw.get(name, 0.0)
         st = di / need if need > 0.0 else 1.0
         if st > 1.0:
             st = 1.0

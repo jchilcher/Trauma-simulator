@@ -7,6 +7,7 @@ from traumasim.core.enums import Fracture
 from traumasim.core.units import G
 from traumasim.injury import damage as D
 from traumasim.injury.tracks import hull_segment_at
+from traumasim.anatomy.graph import mark
 
 CORD_FOR_VERT = {"C1": "C1", "C2": "C2", "C3": "C3", "C4": "C5", "C5": "C6", "C6": "C7", "C7": "C8",
                  "T1": "T2", "T2": "T3", "T3": "T4", "T4": "T6", "T5": "T7", "T6": "T8", "T7": "T9",
@@ -76,13 +77,15 @@ def head_kinematics(p, data, a_peak_g: float, pulse_ms: float, rot_rad_s2: float
             msgs.append("basilar skull fracture")
     if hic > hk["contusion_hic50"] * 0.6 and rng.uniform() < _normcdf((hic - hk["contusion_hic50"]) / 400.0):
         coup = 0 if side == 0 else 1
-        D.damage_brain(p, coup, rng.range(0.15, 0.45), injury_id, False)
-        D.damage_brain(p, 1 - coup, rng.range(0.05, 0.25), injury_id, False)
+        D.damage_brain(p, data, coup, rng.range(0.15, 0.45), injury_id, False, t)
+        D.damage_brain(p, data, 1 - coup, rng.range(0.05, 0.25), injury_id, False, t)
         n.regions[coup].excitability = max(n.regions[coup].excitability, 0.4)
         msgs.append("cortical contusion (coup/contrecoup)")
     if rng.uniform() < _normcdf((rot_rad_s2 - hk["subdural_rot50"]) / hk["subdural_rot_sd"]):
         sp = side if rng.uniform() < 0.6 else 1 - side
-        n.hem_rate_ven[sp] += rng.range(0.002, 0.01)
+        g = data.t("injury/bleeding")["bridging_vein_g"] * rng.range(0.3, 1.0)
+        D.add_intracranial_source(p, data, "bridging_veins_" + ("L" if sp == 0 else "R"), "subdural", sp, g,
+                                  "venous", injury_id, t)
         msgs.append("acute subdural hematoma (bridging vein)")
 
 
@@ -233,7 +236,7 @@ def contuse_regions(p, orient: str, side: str, amount: float) -> None:
         s = p.body.structures.get(r)
         if s is not None:
             s.contusions = min(1.0, s.contusions + amount)
-            s.touched = True
+            mark(p, s)
 
 
 def impact(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[str]]:
@@ -331,7 +334,7 @@ def impact(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[s
         s = p.body.structures.get("skin_" + reg)
         if s is not None:
             s.contusions = min(1.0, s.contusions + min(1.0, e / 300.0))
-            s.touched = True
+            mark(p, s)
     p.coag.tissue_injury = min(1.0, p.coag.tissue_injury + min(0.3, e / 2000.0))
     if p.coag.first_injury_t < 0.0:
         p.coag.first_injury_t = t
@@ -344,9 +347,11 @@ def crush(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[st
     dur = float(params.get("duration_s", 7200.0))
     if limb not in ("leg_L", "leg_R", "arm_L", "arm_R"):
         return 2, ["bad crush limb"]
-    p.flags["crush_" + limb] = load
-    p.flags["crush_" + limb + "_release_t"] = t + dur
-    p.flags["crush_" + limb + "_start_t"] = t
+    lb = p.limbs[("arm_L", "arm_R", "leg_L", "leg_R").index(limb)]
+    lb.crush_kg = load
+    lb.crush_start_t = t
+    lb.crush_end_t = t + dur
+    lb.crushed = True
     msgs = ["%s crushed under %.0f kg (release at +%.0f min)" % (limb, load, dur / 60.0)]
     if load > 300.0:
         bone = "tibia_" + limb[-1] if limb.startswith("leg") else "radius_" + limb[-1]
@@ -388,7 +393,7 @@ def traumatic_amputation(p, data, limb: str, injury_id: int, t: float, rng) -> l
         ymax = max(max(c.ay, c.by) for c in sd["capsules"])
         if ymax < level_y:
             s.integrity = 0.0
-            s.touched = True
+            mark(p, s)
     msgs.append("traumatic amputation of %s at %.2f m" % (limb, level_y))
     p.coag.tissue_injury = min(1.0, p.coag.tissue_injury + 0.5)
     return msgs

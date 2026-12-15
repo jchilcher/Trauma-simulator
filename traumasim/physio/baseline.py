@@ -13,6 +13,7 @@ import math
 
 from traumasim.physio import blood as bloodmod
 from traumasim.physio import fluids as fluidsmod
+from traumasim.physio import intracranial as intracranialmod
 from traumasim.physio.circulation import fill_factor, map_form
 from traumasim.physio.gas import sat_from_po2
 
@@ -197,11 +198,30 @@ def init_physiology(p, world, overrides: dict) -> None:
     au.tone_v = [at["s0"]] * nreg
     au.hr_target = b.hr
     p.neuro.cord_region = [1.0] * nreg
-    p.neuro.icp = 10.0
-    p.neuro.cpp = b.map_set - 10.0
-    # thermal resting state (full model in thermal.py)
-    th = p.thermal
-    th.blood_c = 37.0
+    p.neuro.excitability = [0.0, 0.0]
+    p.neuro.limb_path = [1.0, 1.0, 1.0, 1.0]
+    p.neuro.limb_testable = [True, True, True, True]
+    p.neuro.cord_cum = [1.0] * 30
+    p.neuro.cord_seg = [1.0] * 6
+    intracranialmod.init(p, w)
+    p.neuro.cpp = b.map_set - p.neuro.icp
+    # clothing (default ensemble unless the spawn overrode it) and thermal resting state
+    if not p.clothing:
+        from traumasim.core.patient import Covering
+        for c in w.data.t("patients/clothing")["default"]:
+            cov = Covering()
+            cov.id = c["id"]
+            cov.regions = list(c["regions"])
+            cov.clo = c["clo"]
+            cov.kind = c.get("kind", "clothing")
+            cov.wet = c.get("wet", 0.0)
+            p.clothing.append(cov)
+    wc = overrides.get("wet_clothing")
+    if wc is not None:
+        for cov in p.clothing:
+            cov.wet = float(wc)
+    from traumasim.physio import thermal as thermalmod
+    thermalmod.init(p, w)
     # respiration resting state
     r = p.resp
     r.p_it = rt["pleural_normal_mmhg"]

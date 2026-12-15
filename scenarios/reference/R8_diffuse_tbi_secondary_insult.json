@@ -1,0 +1,29 @@
+{
+ "name": "R8 severe diffuse axonal injury, with and without secondary hypotension",
+ "description": "Two identical patients sustain a severe diffuse axonal injury (GCS <= 8 immediately). Patient 1 is otherwise stable. Patient 2 also has an uncontrolled haemorrhage that produces sustained hypotension; with cerebral autoregulation impaired by the TBI, the falling cerebral perfusion pressure adds secondary ischaemic injury. The paired run ends with far lower brain function in the patient who suffered the secondary insult.",
+ "seed": 8,
+ "patients": [{"template": "reference_male"}, {"template": "reference_male"}],
+ "timeline": [
+  {"t": 5, "command": {"type": "injure", "patient": 1,
+    "params": {"mechanism": "lesion", "type": "dai", "severity": 0.4}}},
+  {"t": 5, "command": {"type": "injure", "patient": 2,
+    "params": {"mechanism": "lesion", "type": "dai", "severity": 0.4}}},
+  {"t": 20, "command": {"type": "injure", "patient": 2,
+    "params": {"mechanism": "lesion", "type": "controlled_bleed", "fraction": 0.45, "rate_ml_min": 80}}}
+ ],
+ "sample_s": 30,
+ "assertions": [
+  {"t_range": [120, 900], "patient": 1, "variable": "gcs", "op": "<=", "value": 8,
+   "description": "severe diffuse TBI: GCS <= 8 immediately"},
+  {"t_range": [120, 900], "patient": 2, "variable": "gcs", "op": "<=", "value": 8,
+   "description": "severe diffuse TBI: GCS <= 8 immediately (both)"},
+  {"t": 21610, "patient": 1, "variable": "alive", "op": "==", "value": 1,
+   "description": "isolated TBI without a secondary insult survives the 6 h window"},
+  {"t": 21610, "patient": 1, "variable": "brain_function", "op": ">", "value": 0.6,
+   "description": "isolated: brain function substantially preserved"},
+  {"t_range": [9000, 21610], "patient": 2, "variable": "icp", "op": ">", "value": 40,
+   "mode": "any", "description": "secondary insult: ICP rises over hours"},
+  {"t": 21610, "patient": 2, "variable": "brain_function", "op": "<", "value": 0.2,
+   "description": "secondary hypotension devastates the injured brain"}
+ ]
+}

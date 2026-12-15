@@ -50,3 +50,51 @@
 - Tests: 55 passed (49 s, CPython 3.13; also green on 3.12).
 - Perf (`python -m traumasim bench`, 50 patients): T2 128 us per patient-step on CPython 3.12
   (134 on 3.13; budget 150), 78x real time; T1 fast-group step 93 us. Largest share: circulation ~50 us.
+
+## M3 - neuro, autonomic, pain, thermal, MSK, skin, ischemia, pharmacology
+
+What works:
+- Intracranial dynamics: Marmarou exponential pressure-volume over haematoma/oedema/CSF-reserve
+  spaces, CSF and venous buffering (the lucid interval), herniation dose with ipsilateral third-nerve
+  stretch, impaired autoregulation and CPP-driven cerebral O2 (secondary injury).
+- Brain regions, consciousness/arousal/awareness, GCS (eye/verbal/motor, per-limb motor with
+  not-testable rules), pupils and eye movements (light reflex, opioid miosis, herniation, Horner,
+  gaze deviation), concussion and the seizure state machine (focal -> tonic -> clonic -> postictal,
+  status epilepticus, benzodiazepine termination).
+- Spinal cord and peripheral nerves from a cumulative conduction profile: diaphragmatic breathing,
+  neurogenic shock (hypotension with low heart rate), warm skin below the level, flaccid limbs,
+  motor-NT rule; thermal-segment and limb denervation.
+- Six-segment core/shell thermal model with a blood pool (exact per-step backward Euler), clothing
+  and wet-clothing insulation, immersion and cold shock, shivering (core-gated, cessation 30-32 C),
+  cold drive, Swiss hypothermia staging, active warming (HPMK/blanket). Per-region skin appearance
+  (perfusion, temperature, colour, moisture, capillary refill).
+- Muscle ischaemia/necrosis, crush and compartment syndrome with trapped potassium/lactate/myoglobin
+  released on reperfusion (hyperkalaemia, rhabdomyolysis, arrhythmia hazard); tourniquet and crush
+  cuff pressures.
+- Burns: Henriques-Moritz depth, capillary leak and evaporative loss (burn shock over hours),
+  inhalation airway oedema, partial-thickness pain.
+- Autonomic additions: fear, vasovagal syncope, piloerection, tremor, hypoglycaemic diaphoresis.
+- Pharmacology: two-compartment + effect-site PK/PD for fentanyl, morphine, ketamine, midazolam,
+  naloxone (competitive antagonism) and insulin; dextrose/glucose; effects feed respiration, neuro,
+  pupils, pain, seizure and the cardiovascular system.
+- Metabolic regional demand now routes shivering/seizure/agitation VO2 to the skeletal-muscle beds,
+  so vigorous shivering no longer starves the heart (conservation unchanged).
+
+Reference scenarios passing (added to the gate): R7 epidural lucid interval (ipsilateral pupil blows,
+Cushing, apnoea ~280 min), R8 severe diffuse TBI paired with/without secondary hypotension (lower
+brain function with the insult), R9 contusion seizure (focal->tonic->clonic status, SpO2 dip,
+postictal GCS, midazolam terminates), R10 complete C5 cord (diaphragmatic, neurogenic shock, flaccid,
+motor NT, warm legs vs control), R11 cold wet exposure after class II haemorrhage (cooling rate,
+shiver onset then cessation ~30-32 C, coagulation competence falls, HPMK slows cooling), R12 cold
+water immersion (cold-shock gasp and hyperventilation), R13 opioid overdose reversed by naloxone,
+R17 30% TBSA burn (burn shock: haemoconcentration, falling volume, rising lactate; severe pain),
+R18 hypoglycaemia (tremor, sweating, confusion, seizure; dextrose reverses), R19 crush release
+(hyperkalaemia, myoglobinaemia, arrhythmia hazard).
+
+- Tests: 65 passed (CPython 3.13). New scenario variables for assertions: resp_pattern,
+  seizure_phase, tremor, sweat, and per-segment skin fields by index.
+- Perf (`python -m traumasim bench`, 50 patients, noisy shared container): T2 ~220-280 us per
+  patient-step (was 128 us at M2; the neuro/intracranial/thermal/pharmacology subsystems now run),
+  36-46x real time; circulation ~61 us and neuro ~27 us dominate. This is above the 16.4 budget of
+  150 us; the budget is an M9/R20 gate and T2 is targeted for optimization there (the heavy neuro and
+  thermal subsystems can move to their sub-tick rates and skip inactive patients).

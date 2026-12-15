@@ -1,0 +1,30 @@
+{
+ "name": "R7 epidural hematoma with lucid interval",
+ "description": "Temporal skull fracture tearing the right middle meningeal artery. A brief concussive loss of consciousness is followed by a lucid interval, then progressive uncal herniation: the ipsilateral (right) pupil dilates first, consciousness falls, ICP rises with a Cushing response, and the patient arrests within 6 h if untreated.",
+ "seed": 7,
+ "patients": [{"template": "reference_male"}],
+ "timeline": [
+  {"t": 5, "command": {"type": "injure", "patient": 1,
+    "params": {"mechanism": "lesion", "type": "epidural", "side": "R", "lumen": 0.6,
+               "concussion": 0.6, "loc_s": 90.0}}}
+ ],
+ "sample_s": 30,
+ "assertions": [
+  {"t_range": [600, 3600], "patient": 1, "variable": "level", "op": "<=", "value": 1,
+   "description": "lucid interval: conscious (alert/confused) after the initial knockout"},
+  {"t_range": [300, 1200], "patient": 1, "variable": "icp", "op": "<", "value": 20,
+   "description": "ICP still compensated early (reserve absorbs the small hematoma)"},
+  {"t_range": [10000, 16000], "patient": 1, "variable": "pupil_asymmetry", "op": ">", "value": 0.8,
+   "mode": "any", "description": "ipsilateral (right) pupil dilates first (uncal CN III)"},
+  {"t_range": [9000, 16000], "patient": 1, "variable": "pupil_r", "op": ">", "value": 4.6,
+   "mode": "any", "description": "the right pupil is the one that blows"},
+  {"t_range": [10000, 21610], "patient": 1, "variable": "herniation", "op": ">", "value": 0.9,
+   "mode": "any", "description": "uncal herniation reaches a fixed stage"},
+  {"t_range": [12000, 21610], "patient": 1, "variable": "icp", "op": ">", "value": 30,
+   "mode": "any", "description": "ICP decompensates once the reserve is exhausted"},
+  {"t_range": [12000, 21610], "patient": 1, "variable": "level", "op": ">=", "value": 3,
+   "mode": "any", "description": "deterioration: obtunded or worse"},
+  {"t_range": [13000, 21610], "patient": 1, "variable": "arrested", "op": "==", "value": 1,
+   "mode": "any", "description": "untreated herniation is fatal within 6 h"}
+ ]
+}

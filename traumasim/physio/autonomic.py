@@ -27,6 +27,60 @@ def _relax_loop(x: float, target: float, tau: float, dt: float, g: float) -> flo
     return x + (target - x) * a / (1.0 + a * g)
 
 
+def _drives(p, w, at: dict, dt: float) -> None:
+    """Fear, vasovagal events, piloerection and fine tremor (spec 11.1).
+
+    Fear needs a conscious patient; it rises with pain, air hunger and active haemorrhage.
+    A vasovagal event (parasympathetic surge with vasodilation) can be triggered by a pain
+    spike, the sight of blood, or standing up while hypovolaemic, each rolled once on the
+    physio RNG with a refractory period. Piloerection and tremor are display drives.
+    """
+    au = p.autonomic
+    n = p.neuro
+    d = at["drives"]
+    conscious = n.arousal * n.awareness
+    # fear
+    fear = d["fear_pain_gain"] * p.pain.perceived
+    if p.resp.pao2 < d["fear_dyspnea_pao2"]:
+        fear += d["fear_dyspnea_gain"] * (d["fear_dyspnea_pao2"] - p.resp.pao2)
+    loss_frac = (p.blood.lost_external_ml + p.blood.lost_internal_ml) / p.blood.initial_ml \
+        if p.blood.initial_ml > 0.0 else 0.0
+    fear += d["fear_hemorrhage_gain"] * loss_frac
+    if fear > 1.0:
+        fear = 1.0
+    fear *= conscious
+    a = 1.0 - math.exp(-dt / d["fear_tau_s"])
+    au.fear += (fear - au.fear) * a
+    # vasovagal event
+    vv = at["vasovagal"]
+    active = w.t < au.vv_end_t
+    if not active and (w.t - au.vv_last_t) > vv["refractory_s"] and conscious > 0.5:
+        trigger = False
+        if p.pain.perceived - p.pain.prev_perceived > vv["pain_spike"]:
+            trigger = True
+        if p.flags.get("blood_sight", 0.0) > 0.5:
+            trigger = True
+        if int(p.pose) >= 3 and loss_frac > vv["hypovolemia_frac"]:
+            trigger = True
+        if trigger:
+            au.vv_last_t = w.t
+            if p.rng.physio.uniform() < vv["event_p"]:
+                au.vv_end_t = w.t + vv["duration_s"]
+                active = True
+    au.vasovagal = vv["para"] if active else 0.0
+    # piloerection and tremor (display)
+    pilo = d["piloerection_cold_gain"] * au.cold_drive
+    if n.cord_region:
+        pilo *= n.cord_region[6]
+    au.piloerection = pilo if pilo < 1.0 else 1.0
+    tr = d["tremor_symp_gain"] * (au.stress - at["s0"]) + d["tremor_fear_gain"] * au.fear
+    if p.blood.glucose < 70.0:
+        tr += d["tremor_hypoglycemia"] * (70.0 - p.blood.glucose)
+    if tr < 0.0:
+        tr = 0.0
+    au.tremor = tr if tr < 1.0 else 1.0
+
+
 def step(p, w, dt: float) -> None:
     at = w.data.t("circulation/autonomic")
     cp = w.data.t("circulation/cardio")
@@ -38,6 +92,7 @@ def step(p, w, dt: float) -> None:
     tr = p.traits
     s0 = at["s0"]
     p0 = at["p0"]
+    _drives(p, w, at, dt)
     # baroreceptor and low-pressure receptor errors (positive = pressure too low)
     e_map = (cv.map0 - cv.map) / cv.map0
     db = at["baro_dead_band"]
@@ -112,12 +167,13 @@ def step(p, w, dt: float) -> None:
     beta = p.pharm.effects.get("beta", 0.0)
     alpha = p.pharm.effects.get("alpha", 0.0)
     venod = p.pharm.effects.get("venodilation", 0.0)
+    vaso = at["vasovagal"]["vasodilation_tone"] if au.vasovagal > 0.0 else 0.0
     for i in range(nreg):
         cf = n.cord_region[i] if n.cord_region else 1.0
         sr = au.symp * cf
         sr = (1.0 - wc) * sr + wc * au.catechol * tr.catechol_sens
-        au.tone_r[i] = sr + alpha
-        au.tone_v[i] = sr + alpha * 0.6 - venod
+        au.tone_r[i] = sr + alpha - vaso
+        au.tone_v[i] = sr + alpha * 0.6 - venod - vaso
     # heart rate
     hp = cp["hr"]
     rh = cv.rhythm
@@ -165,6 +221,13 @@ def step(p, w, dt: float) -> None:
     # sweating drive (sympathetic cholinergic) and anxiety
     sw = s_eff - 0.45
     au.sweat_drive = sw if sw > 0.0 else 0.0
+    # hypoglycaemic diaphoresis: the adrenergic response to a low glucose drives
+    # cholinergic sweating (cold sweat) independent of thermoregulation
+    gl = p.blood.glucose
+    if gl < 70.0:
+        au.sweat_drive += 0.006 * (70.0 - gl)
+        if au.sweat_drive > 1.0:
+            au.sweat_drive = 1.0
     an = (s_eff - s0) / 0.8
     if an < 0.0:
         an = 0.0

@@ -246,6 +246,25 @@ def apply_effect(p, w, dev: Device, e: dict, ok: bool, sm: dict) -> None:
         if ok:
             p.flags[e["flag"]] = e["value"]
         return
+    if k == "dry_clothing":
+        for cov in p.clothing:
+            cov.wet = 0.0
+        dev.outcome = "wet clothing removed/dried"
+        return
+    if k == "add_covering":
+        from traumasim.core.patient import Covering
+        cov = Covering()
+        cov.id = e.get("id", dev.kind)
+        cov.regions = list(e["regions"])
+        cov.clo = e.get("clo", 0.5)
+        cov.kind = e.get("covering_kind", "clothing")
+        cov.vapor_barrier = bool(e.get("vapor_barrier", False))
+        cov.heat_w = e.get("heat_w", 0.0)
+        if cov.heat_w > 0.0:
+            cov.heat_until_t = w.t + e.get("duration_s", 3600.0)
+        p.clothing.append(cov)
+        dev.outcome = "applied " + cov.id
+        return
     if k == "reperfusion":
         ci = w.data.circ
         i = ci.region_index.get(dev.target, -1)
@@ -274,8 +293,21 @@ def apply_persistent(p, w) -> None:
             if cuff > cv.cuff_p[i]:
                 cv.cuff_p[i] = cuff
                 cv.cuff_y[i] = dev.params.get("y", 0.0)
-                if "isch0" not in dev.params:
-                    dev.params["isch0"] = p.metabolic.ischemia_min[i]
+    # crush load acts as a circumferential cuff over the trapped limb
+    if p.limbs:
+        md = w.data.t("physiology/msk")
+        contact = md["crush_contact_m2"]
+        pa_to_mmhg = 1.0 / 133.322
+        for li in range(4):
+            lb = p.limbs[li]
+            if not (lb.crushed and lb.crush_start_t >= 0.0 and w.t < lb.crush_end_t):
+                continue
+            i = ci.region_index.get(LIMBS[li], -1)
+            if i < 0:
+                continue
+            cuff = lb.crush_kg * 9.81 / contact * pa_to_mmhg if contact > 0.0 else 0.0
+            if cuff > cv.cuff_p[i]:
+                cv.cuff_p[i] = cuff
 
 
 def remove(w, p, params: dict) -> tuple[int, str]:

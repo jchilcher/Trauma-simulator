@@ -1,0 +1,25 @@
+{
+ "name": "R19 crush injury: hyperkalemia on release",
+ "description": "A leg is crushed under a heavy load for two hours. While the limb is trapped, potassium, lactate and myoglobin accumulate in the ischaemic muscle but the systemic potassium stays normal. When the load is removed the limb reperfuses and the trapped potassium washes into the circulation: the patient becomes hyperkalaemic, serum myoglobin rises (rhabdomyolysis), and the arrhythmia hazard climbs.",
+ "seed": 19,
+ "patients": [{"template": "reference_male"}],
+ "timeline": [
+  {"t": 30, "command": {"type": "injure", "patient": 1,
+    "params": {"mechanism": "crush", "limb": "leg_L", "load_kg": 500, "duration_s": 7200}}}
+ ],
+ "sample_s": 120,
+ "assertions": [
+  {"t": 7000, "patient": 1, "variable": "k", "op": "<", "value": 5.0,
+   "description": "serum potassium normal while the limb is still trapped (mmol/L)"},
+  {"t": 7000, "patient": 1, "variable": "arrhythmia_hazard", "op": "<", "value": 0.001,
+   "description": "no arrhythmia hazard before release"},
+  {"patient": 1, "times": [7000, 7500, 7800], "variable": "k", "op": "increasing", "min_step": 0.5,
+   "description": "potassium rises sharply once the limb reperfuses"},
+  {"t_range": [7500, 8700], "patient": 1, "variable": "k", "op": ">", "value": 6.0, "mode": "any",
+   "description": "hyperkalemia after release"},
+  {"t_range": [7700, 9000], "patient": 1, "variable": "arrhythmia_hazard", "op": ">", "value": 0.003, "mode": "any",
+   "description": "arrhythmia hazard climbs with the hyperkalemia"},
+  {"t_range": [7500, 9000], "patient": 1, "variable": "myoglobin", "op": ">", "value": 100, "mode": "any",
+   "description": "myoglobin washout (rhabdomyolysis)"}
+ ]
+}

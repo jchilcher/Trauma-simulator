@@ -161,4 +161,6 @@ def patient_from_plain(d: dict, data: Data) -> Patient:
         s = p.body.structures.get(sid)
         if s is not None:
             serialize.fill(s, touched[sid])
+            if s.touched:
+                p.body.touched_ids.append(sid)
     return p

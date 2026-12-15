@@ -25,8 +25,9 @@ def lesion(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[s
             n.amnesia = True
         return 0, ["epidural hematoma source: middle meningeal artery %s laceration with temporal fracture" % side]
     if typ == "subdural":
-        n.hem_rate_ven[si] += float(params.get("rate_ml_min", 0.3)) / 60.0
-        return 0, ["acute subdural hematoma %s" % side]
+        g = float(params.get("g", data.t("injury/bleeding")["bridging_vein_g"] * sev * 2.0))
+        D.add_intracranial_source(p, data, "bridging_veins_" + side, "subdural", si, g, "venous", injury_id, t)
+        return 0, ["acute subdural hematoma source %s (bridging veins)" % side]
     if typ == "dai":
         n.dai = max(n.dai, sev)
         n.tbi_severity = max(n.tbi_severity, sev)
@@ -38,7 +39,7 @@ def lesion(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[s
         return 0, ["diffuse axonal injury (severity %.2f)" % sev]
     if typ == "contusion":
         idx = 0 if side == "L" else 1
-        D.damage_brain(p, idx, sev, injury_id, False)
+        D.damage_brain(p, data, idx, sev, injury_id, False, t)
         n.regions[idx].excitability = max(n.regions[idx].excitability, float(params.get("excitability", 0.8)))
         return 0, ["cortical contusion %s (severity %.2f)" % (side, sev)]
     if typ == "cord":
@@ -110,4 +111,10 @@ def lesion(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[s
     if typ == "commotio":
         p.flags["commotio_cordis"] = 1.0
         return 0, ["commotio cordis"]
+    if typ == "hypoglycemia":
+        target = float(params.get("glucose_mg", 35.0))
+        p.base.glucose = target
+        p.blood.glucose = target
+        p.metabolic.glycogen = float(params.get("glycogen", 0.4))
+        return 0, ["hypoglycemia (blood glucose set to %.0f mg/dL)" % target]
     return 2, ["unknown lesion type '%s'" % typ]

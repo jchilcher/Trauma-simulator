@@ -1,0 +1,35 @@
+{
+ "name": "R18 severe hypoglycemia reversed by dextrose",
+ "description": "Blood glucose falls into the hypoglycaemic range. The sympathoadrenal response drives a fine tremor and sweating; as neuroglycopenia deepens the patient becomes confused and then has a seizure. 25 g of intravenous dextrose restores blood glucose and reverses the tremor, sweating and seizure as mental status recovers.",
+ "seed": 18,
+ "patients": [{"template": "reference_male"}],
+ "timeline": [
+  {"t": 2, "command": {"type": "treat", "patient": 1,
+    "params": {"action": "iv_access", "target": "arm_L", "force_success": 1, "duration_s": 1}}},
+  {"t": 30, "command": {"type": "injure", "patient": 1,
+    "params": {"mechanism": "lesion", "type": "hypoglycemia", "glucose_mg": 35, "glycogen": 0.30}}},
+  {"t": 1500, "command": {"type": "give_drug", "patient": 1,
+    "params": {"drug": "dextrose", "dose_g": 25, "route": "iv"}}}
+ ],
+ "sample_s": 30,
+ "assertions": [
+  {"t_range": [1200, 1470], "patient": 1, "variable": "glucose", "op": "<", "value": 25, "mode": "any",
+   "description": "severe hypoglycemia (mg/dL)"},
+  {"t_range": [600, 1470], "patient": 1, "variable": "tremor", "op": ">", "value": 0.5, "mode": "any",
+   "description": "adrenergic response: fine tremor"},
+  {"t_range": [1000, 1470], "patient": 1, "variable": "sweat", "op": ">", "value": 0.1, "mode": "any",
+   "description": "adrenergic response: sweating"},
+  {"t_range": [600, 1470], "patient": 1, "variable": "gcs", "op": "<=", "value": 9, "mode": "any",
+   "description": "neuroglycopenia: confusion / depressed consciousness"},
+  {"t_range": [900, 1470], "patient": 1, "variable": "seizing", "op": "==", "value": 1, "mode": "any",
+   "description": "hypoglycemic seizure"},
+  {"t": 1650, "patient": 1, "variable": "glucose", "op": ">", "value": 100,
+   "description": "dextrose restores blood glucose"},
+  {"t": 1800, "patient": 1, "variable": "tremor", "op": "<", "value": 0.1,
+   "description": "tremor resolves after dextrose"},
+  {"t_range": [1650, 2400], "patient": 1, "variable": "seizing", "op": "==", "value": 0,
+   "description": "seizure terminates after dextrose"},
+  {"t": 2400, "patient": 1, "variable": "gcs", "op": ">=", "value": 11,
+   "description": "mental status recovers after dextrose"}
+ ]
+}

@@ -88,3 +88,45 @@ the range is noted. Nothing here is medical guidance.
 - Astrup J, Siesjo BK, Symon L, 1981. Thresholds in cerebral ischemia - the ischemic penumbra. *Stroke* 12:723-725. (function fails before structure: per-kind O2 thresholds)
 - Teasdale G, Jennett B, 1974. Assessment of coma and impaired consciousness. A practical scale. *Lancet* 2:81-84. (GCS components; `gcs_by_level`)
 - Rhythm hazards (PEA below MAP 30, PEA and VF decay to asystole, ROSC from PEA) are sandbox rates chosen to give arrest within ~1-2 min of profound hypotension and asystole within minutes without CPR.
+
+## Intracranial dynamics (data/physiology/intracranial.json)
+- Marmarou A, Shulman K, Rosende RM, 1978. A nonlinear analysis of the cerebrospinal fluid system and intracranial pressure dynamics. *J Neurosurg* 48:332-344. (exponential pressure-volume relation, pressure-volume index)
+- Monro-Kellie doctrine; compensation by CSF and venous volume before ICP rises. Mokri B, 2001. The Monro-Kellie hypothesis. *Neurology* 56:1746-1748.
+- Plum F, Posner JB, 2007. *The Diagnosis of Stupor and Coma*, 4th ed. Oxford. (uncal herniation, ipsilateral third-nerve palsy, rostrocaudal deterioration, pupil positions)
+
+## Eyes and pupils (data/physiology/eyes.json)
+- Plum F, Posner JB, 2007, as above. (mid-position fixed in midbrain lesions, pinpoint pontine pupils, opioid miosis)
+- Moon P, Spencer DE, 1944. On the Stiles-Crawford effect / luminance-diameter relation (daylight ~2-4 mm, dark ~6-7 mm in young adults).
+
+## Thermoregulation (data/physiology/thermal.json, data/patients/clothing.json)
+- Stolwijk JAJ, 1971. A mathematical model of physiological temperature regulation in man. NASA CR-1855. (multi-segment core/shell model, controller structure)
+- Gagge AP, Stolwijk JAJ, Nishi Y, 1971. An effective temperature scale based on a simple model of human physiological regulatory response. *ASHRAE Trans* 77:247-262. (two-node skin/core heat exchange)
+- Fiala D, Lomas KJ, Stohrer M, 1999. A computer model of human thermoregulation for a wide range of environmental conditions. *J Appl Physiol* 87:1957-1972. (segmental conductances, skin blood flow control)
+- ISO 7730:2005 and ISO 9920:2007. (clo units, clothing insulation, wet-clothing insulation loss, evaporative resistance)
+- Shivering onset and the fade of shivering below ~30-32 C, and Swiss staging of accidental hypothermia: Brown DJA, Brugger H, Boyd J, Paal P, 2012. Accidental hypothermia. *N Engl J Med* 367:1930-1938.
+
+## Cold shock (data/physiology/thermal.json)
+- Tipton MJ, 1989. The initial responses to cold-water immersion in man. *Clin Sci* 77:581-588. (gasp and hyperventilation in the first minutes of immersion below ~15-20 C)
+
+## Spinal cord and nerves (data/physiology/cord.json)
+- Kirshblum SC, et al., 2011. International standards for neurological classification of spinal cord injury (ASIA). *J Spinal Cord Med* 34:535-546. (motor/sensory levels, complete vs incomplete)
+- Guttmann L, 1976. *Spinal Cord Injuries*. Blackwell. (neurogenic shock: hypotension with relative bradycardia, loss of thermoregulation below the lesion)
+
+## Muscle ischaemia, crush and compartment syndrome (data/physiology/msk.json)
+- Blaisdell FW, 2002. The pathophysiology of skeletal muscle ischemia and the reperfusion syndrome. *Cardiovasc Surg* 10:620-630. (ischaemia tolerance, reperfusion washout)
+- Better OS, Stein JH, 1990. Early management of shock and prophylaxis of acute renal failure in traumatic rhabdomyolysis. *N Engl J Med* 322:825-829. (potassium, myoglobin release on release)
+- Gonzalez D, 2005. Crush syndrome. *Crit Care Med* 33:S34-S41. (hyperkalaemia and arrhythmia on reperfusion)
+- McQueen MM, Court-Brown CM, 1996. Compartment monitoring in tibial fractures: the pressure threshold for decompression. *J Bone Joint Surg Br* 78:99-104. (compartment pressure, perfusion pressure)
+- Kam PCA, Kavanagh R, Yoong FFY, 2001. The arterial tourniquet: pathophysiological consequences. *Anaesthesia* 56:534-545. (nerve injury dose, ischaemia under cuff)
+
+## Burns (data/injury/burns.json)
+- Henriques FC, Moritz AR, 1947. Studies of thermal injury: the conduction of heat to and through skin and the temperatures attained therein. *Am J Pathol* 23:531-549. (Arrhenius damage integral, depth)
+- Lund CC, Browder NC, 1944. The estimation of areas of burns. *Surg Gynecol Obstet* 79:352-358. (TBSA by region)
+- Pruitt BA, 1978. Fluid and electrolyte replacement in the burned patient. *Surg Clin North Am* 58:1291-1312. (capillary leak and burn shock over the first hours)
+
+## Pharmacology (data/drugs/pkpd.json)
+- Shafer SL, Varvel JR, 1991. Pharmacokinetics, pharmacodynamics, and rational opioid selection. *Anesthesiology* 74:53-63. (fentanyl two-compartment + effect-site, ke0)
+- Scott JC, Stanski DR, 1987. Decreased fentanyl and alfentanil dose requirements with age. *J Pharmacol Exp Ther* 240:159-166. (opioid PD)
+- Minto CF, Schnider TW, et al., 1997. Influence of age and gender on the pharmacokinetics and pharmacodynamics of remifentanil / the effect-site model. *Anesthesiology* 86:10-33. (effect-site compartment)
+- Clements JA, Nimmo WS, 1981. Pharmacokinetics and analgesic effect of ketamine in man. *Br J Anaesth* 53:27-30. (ketamine).
+- Olofsen E, et al., 2010. Naloxone reversal of morphine- and buprenorphine-induced respiratory depression. *Anesthesiology* 112:1417-1427. (competitive antagonism). Doses are simulation parameters, not clinical guidance.

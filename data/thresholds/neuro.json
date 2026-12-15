@@ -1,5 +1,5 @@
 {
- "_note": "Brain-region ischemia tolerance (normothermic), function blending and consciousness levels. After Hossmann 2006; Astrup 1981 thresholds (CBF ~20 mL/100g/min function loss, ~10 infarction). See SOURCES.md.",
+ "_note": "Brain-region ischemia tolerance (normothermic), function blending, consciousness levels and GCS rules (spec 10.2-10.5). Ischemic thresholds after Astrup 1981 / Hossmann 2006; GCS response rules after Teasdale 2014 and Plum & Posner. See SOURCES.md.",
  "energy_tau_s": 25.0,
  "dysfunction_tau_s": 15.0,
  "recovery_tau_s": 60.0,
@@ -24,8 +24,6 @@
   "glucose_coma": 25.0,
   "paco2_high": 70.0,
   "paco2_coma": 120.0,
-  "temp_low": 32.0,
-  "temp_coma": 26.0,
   "ph_low": 7.0
  },
  "level_thresholds": {
@@ -67,38 +65,122 @@
    0.26
   ]
  },
- "gcs_by_level": [
-  [
-   4,
-   5,
-   6
+ "dai_depression": {
+  "cortex": 0.85,
+  "subcortical": 0.7,
+  "diencephalon": 0.75,
+  "midbrain": 0.5,
+  "pons": 0.3,
+  "medulla": 0.1,
+  "cerebellum": 0.4
+ },
+ "sedation_weight": {
+  "cortex": 1.0,
+  "subcortical": 0.6,
+  "diencephalon": 0.9,
+  "midbrain": 0.7,
+  "pons": 0.45,
+  "medulla": 0.2,
+  "cerebellum": 0.6
+ },
+ "temp_function": {
+  "low_full": 33.0,
+  "low_zero": 22.0,
+  "high_onset": 40.0,
+  "high_zero": 44.0,
+  "high_floor": 0.15
+ },
+ "tbi_vulnerability": 0.45,
+ "concussion": {
+  "decay_tau_min": 50.0,
+  "cortex_depression": 0.55,
+  "cerebellum_depression": 0.6,
+  "loc_release_tau_s": 15.0
+ },
+ "postictal_depression": {
+  "cortex": 0.85,
+  "arousal": 0.75
+ },
+ "gcs": {
+  "e_arousal": [
+   0.75,
+   0.45,
+   0.2
   ],
-  [
-   4,
-   4,
-   6
+  "v_oriented": [
+   0.85,
+   0.85,
+   0.8
   ],
-  [
-   3,
-   4,
-   6
+  "v_confused": [
+   0.6,
+   0.5,
+   0.5
   ],
-  [
-   2,
-   3,
-   5
+  "v_words": [
+   0.4,
+   0.3,
+   0.3
   ],
-  [
-   2,
-   2,
-   4
+  "v_sounds": 0.18,
+  "v_concussion_confused": 0.25,
+  "v_stress_confused": 0.8,
+  "m_path_min": 0.2,
+  "m_flaccid_below": 0.12,
+  "m_extensor_below": 0.3,
+  "m_decort_below": 0.3,
+  "m_decort_ctx_below": 0.1,
+  "m_withdraw_ctx_below": 0.35,
+  "m_withdraw_arousal_below": 0.3,
+  "m_obey_aa": 0.55,
+  "m_obey_ctx": 0.6,
+  "m_obey_sc": 0.55,
+  "m_obey_power": 0.15,
+  "m_hypothermia_flaccid_c": 26.0,
+  "m_paralysis": 0.5,
+  "airway_risk_gcs": 8
+ },
+ "limb_power": {
+  "sc": [
+   0.15,
+   0.75
   ],
-  [
-   1,
-   1,
-   3
+  "ctx": [
+   0.05,
+   0.55
+  ],
+  "fracture_mult": 0.35,
+  "todd_mult": 0.3,
+  "cold_muscle_c": [
+   25.0,
+   32.0
   ]
- ],
- "gcs_motor_extensor_below": 0.35,
- "gcs_motor_flaccid_below": 0.12
+ },
+ "nausea": {
+  "concussion_gain": 0.6,
+  "icp_onset": 20.0,
+  "icp_scale": 25.0,
+  "vomit_rate_per_min": 0.12,
+  "threshold": 0.3,
+  "aspiration_obs": 0.4,
+  "aspiration_lung": 0.25,
+  "clear_tau_s": 60.0
+ },
+ "resp_pattern": {
+  "arousal_below": 0.5,
+  "medulla_below": 0.35,
+  "pons_lower_below": 0.35,
+  "pons_upper_below": 0.35,
+  "midbrain_below": 0.35,
+  "diencephalon_below": 0.4,
+  "cortex_below": 0.3
+ },
+ "brain_death": {
+  "brainstem_function_below": 0.02,
+  "damage_above": 0.9
+ },
+ "convulsive_syncope": {
+  "cbf_below": 0.25,
+  "max_s": 30.0
+ }
 }

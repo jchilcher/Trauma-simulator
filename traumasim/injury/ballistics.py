@@ -112,7 +112,7 @@ def apply_track(p, data, tr: Track, mech: str, injury_id: int, t: float, rng, bl
                 s = p.body.structures.get(h.sid)
                 if s is not None:
                     s.occlusion = min(1.0, s.occlusion + 0.5 * dmg_t)
-                    D.record(s, t, injury_id, mech, dmg_t * 0.3, "intimal injury")
+                    D.record(p, s, t, injury_id, mech, dmg_t * 0.3, "intimal injury")
         elif kind == "bone":
             if h.perm:
                 e = h.e_perm
@@ -140,7 +140,7 @@ def apply_track(p, data, tr: Track, mech: str, injury_id: int, t: float, rng, bl
         elif kind == "spinal_segment":
             msg = D.damage_cord(p, h.sid, 1.0 if (h.perm and dmg_p > 0.3) else dmg, injury_id, mech, t)
         elif kind == "brain_region":
-            msg = D.damage_brain(p, int(sd["region_index"]), dmg, injury_id, True)
+            msg = D.damage_brain(p, data, int(sd["region_index"]), dmg, injury_id, True, t)
         elif kind == "eye":
             e = p.neuro.eyes[int(sd["eye_index"])]
             e.injured = max(e.injured, dmg)
@@ -154,7 +154,7 @@ def apply_track(p, data, tr: Track, mech: str, injury_id: int, t: float, rng, bl
             if s is not None:
                 s.grade = max(s.grade, 1 + int(dmg * 2.0))
                 s.stability = min(s.stability, 1.0 - 0.3 * s.grade)
-                D.record(s, t, injury_id, mech, dmg, "grade %d" % s.grade)
+                D.record(p, s, t, injury_id, mech, dmg, "grade %d" % s.grade)
         if msg:
             hit_names.append(msg)
     # chest wall breach -> open pneumothorax / air entry

@@ -1,0 +1,27 @@
+{
+ "name": "R12 cold water immersion (cold shock response)",
+ "description": "A patient standing in 10 C air is suddenly immersed to the chest in 10 C water. The abrupt skin cooling triggers the cold shock response: an involuntary gasp and a burst of hyperventilation over the first minutes, blowing off carbon dioxide, before the drive subsides.",
+ "seed": 12,
+ "environment": {"ambient_c": 10.0, "radiant_c": 10.0},
+ "patients": [{"template": "reference_male"}],
+ "timeline": [
+  {"t": 30, "command": {"type": "set_env", "params": {"immersion": 2, "water_c": 10.0}}}
+ ],
+ "sample_s": 10,
+ "assertions": [
+  {"t": 20, "patient": 1, "variable": "resp_pattern", "op": "==", "value": 0,
+   "description": "breathing normal before immersion"},
+  {"t_range": [40, 120], "patient": 1, "variable": "resp_pattern", "op": "==", "value": 10, "mode": "any",
+   "description": "cold shock gasp on immersion"},
+  {"t_range": [40, 90], "patient": 1, "variable": "cold_shock", "op": ">", "value": 0.5, "mode": "any",
+   "description": "strong cold shock drive in the first minute"},
+  {"t_range": [40, 120], "patient": 1, "variable": "rr", "op": ">", "value": 18, "mode": "any",
+   "description": "hyperventilation (rate well above baseline)"},
+  {"t_range": [60, 200], "patient": 1, "variable": "paco2", "op": "<", "value": 36, "mode": "any",
+   "description": "hyperventilation blows off CO2"},
+  {"t": 300, "patient": 1, "variable": "cold_shock", "op": "<", "value": 0.15,
+   "description": "cold shock subsides after the first minutes"},
+  {"t": 300, "patient": 1, "variable": "rr", "op": "<", "value": 14,
+   "description": "respiratory rate settles"}
+ ]
+}

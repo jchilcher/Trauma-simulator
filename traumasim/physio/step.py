@@ -24,8 +24,9 @@ every master step.
 from __future__ import annotations
 
 from traumasim.core.enums import LifeStatus
-from traumasim.physio import autonomic, blood, circulation, coag, events, fluids, gas
-from traumasim.physio import hemorrhage, metabolic, neuro, resp, rhythm
+from traumasim.physio import autonomic, blood, circulation, coag, cord, events, eyes, fluids, gas
+from traumasim.physio import burns, hemorrhage, intracranial, metabolic, msk, neuro, pain, resp, rhythm, seizure
+from traumasim.physio import skin, thermal
 from traumasim.interventions import engine as iv_engine
 
 MODE_T0 = 0
@@ -39,6 +40,8 @@ def step_patient(p, w, mode: int, dt_fast: float, do_resp: bool, dt_resp: float,
     if do_slow:
         iv_engine.progress(p, w, dt_slow)
         hemorrhage.pericardial_drain(p, w, dt_slow)
+        msk.step(p, w, dt_slow)
+        burns.step(p, w, dt_slow)
     iv_engine.apply_persistent(p, w)
     lk = None
     if fast:
@@ -67,13 +70,26 @@ def step_patient(p, w, mode: int, dt_fast: float, do_resp: bool, dt_resp: float,
         # 6. metabolism, acid-base, rhythm
         metabolic.step(p, w, dt_slow)
         rhythm.step(p, w, dt_slow)
-        # 7. brain
+        # 7. intracranial pressure, brain regions, cord/nerves, seizures, eyes
+        cord.update(p, w)
+        intracranial.step(p, w, dt_slow)
         neuro.step(p, w, dt_slow)
+        seizure.step(p, w, dt_slow)
+        eyes.step(p, w, dt_slow)
         # 8. autonomic
         autonomic.step(p, w, dt_slow)
+    # 9. thermal (and skin appearance), at the slow thermal cadence
+    if do_thermal:
+        thermal.step(p, w, dt_thermal)
+        skin.step(p, w, dt_thermal)
     if do_slow:
         # 10. coagulation
         coag.step(p, w, dt_slow)
+        # 11. pharmacology (PK/PD)
+        from traumasim.pharm import pkpd
+        pkpd.step(p, w, dt_slow)
+        # 12. pain and nociception
+        pain.step(p, w, dt_slow)
         # 14. events
         events.step(p, w)
     if p.status == LifeStatus.DEAD:

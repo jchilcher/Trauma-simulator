@@ -171,6 +171,7 @@ class Cardio:
     caval_mult: float = 1.0
     iap: float = 0.0
     rosc_map_est: float = 0.0
+    arrhythmia_hazard: float = 0.0
     space: dict[str, float] = field(default_factory=dict)
     t0: CardioT0 = field(default_factory=CardioT0)
 
@@ -232,6 +233,7 @@ class FluidCompartments:
     refill_ml_min: float = 0.0
     osmotic_shift_ml: float = 0.0
     urine_total_ml: float = 0.0
+    evap_total_ml: float = 0.0
 
 
 @dataclass(slots=True)
@@ -417,8 +419,6 @@ class Neuro:
     hem_subdural: list[float] = field(default_factory=list)
     hem_iph: list[float] = field(default_factory=list)
     hem_sah: float = 0.0
-    hem_rate_art: list[float] = field(default_factory=list)
-    hem_rate_ven: list[float] = field(default_factory=list)
     edema_ml: list[float] = field(default_factory=list)
     csf_displaced_ml: float = 0.0
     cbv_delta_ml: float = 0.0
@@ -479,7 +479,20 @@ class Neuro:
     cord_cardiac: float = 1.0
     cord_region: list[float] = field(default_factory=list)
     resp_pattern: int = 0
-    elastance: float = 0.11
+    elastance: float = 0.092
+    icp_rest: float = 10.0
+    seizure_jerk_hz: float = 0.0
+    seizure_phase_end: float = 0.0
+    airway_at_risk: bool = False
+    limb_path: list[float] = field(default_factory=list)
+    limb_testable: list[bool] = field(default_factory=list)
+    cord_dirty: bool = True
+    sensory_level: int = 99
+    excitability: list[float] = field(default_factory=list)
+    hypoxic_injury: float = 0.0
+    mass_ml: list[float] = field(default_factory=list)
+    cord_cum: list[float] = field(default_factory=list)
+    cord_seg: list[float] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -504,6 +517,11 @@ class Autonomic:
     tone_r: list[float] = field(default_factory=list)
     tone_v: list[float] = field(default_factory=list)
     cardiac_symp: float = 0.2
+    thermo_tone: float = 0.0
+    tremor: float = 0.0
+    piloerection: float = 0.0
+    vv_end_t: float = -1.0
+    vv_last_t: float = -1e9
 
 
 @dataclass(slots=True)
@@ -526,6 +544,13 @@ class Thermal:
     heat_out_j: float = 0.0
     stored_j: float = 0.0
     infusion_heat_j: float = 0.0
+    sbf: list[float] = field(default_factory=list)
+    mean_skin_c: float = 33.5
+    evap_w: float = 0.0
+    core_c: float = 37.0
+    core_hist: list[float] = field(default_factory=list)
+    shiver_capacity: float = 1.0
+    heat_stroke: bool = False
 
 
 @dataclass(slots=True)
@@ -567,6 +592,8 @@ class Pain:
     by_region: dict[str, float] = field(default_factory=dict)
     top_region: str = ""
     movement: float = 0.0
+    expression: float = 0.0
+    prev_perceived: float = 0.0
 
 
 @dataclass(slots=True)
@@ -652,11 +679,57 @@ class Covering:
     wet: float = 0.0
     kind: str = "clothing"
     vapor_barrier: bool = False
+    heat_w: float = 0.0
+    heat_until_t: float = 0.0
+    water_cap_g: float = 400.0
 
 
 @dataclass(slots=True)
 class BodyGraph:
     structures: dict[str, Structure] = field(default_factory=dict)
+    touched_ids: list[str] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class LimbState:
+    """Muscle of one limb: ischemia, necrosis, nerve function and metabolites trapped
+    behind an occlusion (tourniquet, crush, compartment syndrome) until reperfusion."""
+    ischemia_min: float = 0.0
+    necrosis: float = 0.0
+    nerve: float = 1.0
+    nerve_dose_min: float = 0.0
+    trapped_k_meq: float = 0.0
+    trapped_lactate_mmol: float = 0.0
+    trapped_myoglobin_mg: float = 0.0
+    crush_kg: float = 0.0
+    crush_start_t: float = -1.0
+    crush_end_t: float = -1.0
+    crushed: bool = False
+    occluded: bool = False
+    edema_ml: float = 0.0
+    comp_p: float = 8.0
+    comp_dose_min: float = 0.0
+    released_k_meq: float = 0.0
+    perfusion: float = 1.0
+
+
+@dataclass(slots=True)
+class SkinState:
+    """Derived appearance of one skin region (spec 11.5), recomputed at the thermal rate."""
+    region: str = ""
+    perfusion: float = 1.0
+    temp_c: float = 33.5
+    sweat: float = 0.0
+    wetness: float = 0.0
+    pallor: float = 0.0
+    cyanosis: float = 0.0
+    mottling: float = 0.0
+    flush: float = 0.0
+    goosebumps: float = 0.0
+    crt_s: float = 1.5
+    color: int = 0
+    temp_word: int = 0
+    moisture: int = 0
 
 
 @dataclass(slots=True)
@@ -688,6 +761,8 @@ class Patient:
     bleeds: list[BleedSite] = field(default_factory=list)
     devices: list[Device] = field(default_factory=list)
     clothing: list[Covering] = field(default_factory=list)
+    limbs: list[LimbState] = field(default_factory=list)
+    skin: list[SkinState] = field(default_factory=list)
     status: int = 0
     death_cause: str = ""
     death_t: float = -1.0

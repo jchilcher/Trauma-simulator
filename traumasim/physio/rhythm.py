@@ -94,6 +94,7 @@ def step(p, w, dt: float) -> None:
             h_pea = pe["rate"] * (pe["map_below"] - cv.map) / 10.0
             if cv.p_peri > 15.0 or p.resp.mediastinal_shift > 0.5 or p.resp.mediastinal_shift < -0.5:
                 h_pea += pe["obstructive_rate"]
+        cv.arrhythmia_hazard = h_vf + h_vt + h_pea
         u = rng.uniform()
         if u < _p(h_vf, dt):
             set_rhythm(p, w, Rhythm.VF, "ventricular fibrillation")

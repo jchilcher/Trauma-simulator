@@ -57,9 +57,17 @@ def _loss_frac(p) -> float:
 
 
 def _core(p) -> float:
-    if p.thermal.core:
-        return p.thermal.core[0]
     return p.thermal.blood_c
+
+
+def _brain_function(p) -> float:
+    rg = p.neuro.regions
+    if not rg:
+        return 1.0
+    s = 0.0
+    for r in rg:
+        s += r.function
+    return s / len(rg)
 
 
 VARIABLES = {
@@ -76,6 +84,7 @@ VARIABLES = {
     "rhythm": lambda p: float(p.cv.rhythm),
     "rr": lambda p: p.resp.rr,
     "vt": lambda p: p.resp.vt,
+    "resp_pattern": lambda p: float(p.resp.pattern),
     "spo2": lambda p: p.resp.spo2,
     "sao2": lambda p: p.resp.sao2,
     "pao2": lambda p: p.resp.pao2,
@@ -89,7 +98,7 @@ VARIABLES = {
     "ica": lambda p: p.blood.ica,
     "k": lambda p: p.blood.k,
     "glucose": lambda p: p.blood.glucose,
-    "inr": lambda p: p.blood.inr,
+    "inr": lambda p: p.coag.inr,
     "core_temp": _core,
     "blood_volume": _blood_volume,
     "blood_loss_frac": _loss_frac,
@@ -103,6 +112,43 @@ VARIABLES = {
     "alive": lambda p: 0.0 if p.status == 2 else 1.0,
     "arrested": lambda p: 1.0 if p.status >= 1 else 0.0,
     "symp": lambda p: p.autonomic.symp,
+    "tremor": lambda p: p.autonomic.tremor,
+    "sweat": lambda p: p.autonomic.sweat_drive,
+    "gcs_e": lambda p: float(p.neuro.gcs_e),
+    "gcs_v": lambda p: float(p.neuro.gcs_v),
+    "gcs_m": lambda p: float(p.neuro.gcs_m),
+    "gcs_m_nt": lambda p: 1.0 if p.neuro.gcs_m_nt else 0.0,
+    "icp": lambda p: p.neuro.icp,
+    "cpp": lambda p: p.neuro.cpp,
+    "pupil_l": lambda p: p.neuro.eyes[0].pupil_mm if p.neuro.eyes else 4.0,
+    "pupil_r": lambda p: p.neuro.eyes[1].pupil_mm if len(p.neuro.eyes) > 1 else 4.0,
+    "pupil_asymmetry": lambda p: abs(p.neuro.eyes[0].pupil_mm - p.neuro.eyes[1].pupil_mm) if len(p.neuro.eyes) > 1 else 0.0,
+    "herniation": lambda p: max(p.neuro.hern) if p.neuro.hern else 0.0,
+    "brain_function": _brain_function,
+    "motor_best": lambda p: max(p.neuro.limb_power) if p.neuro.limb_power else 1.0,
+    "motor_arm_L": lambda p: p.neuro.limb_power[0] if p.neuro.limb_power else 1.0,
+    "motor_arm_R": lambda p: p.neuro.limb_power[1] if p.neuro.limb_power else 1.0,
+    "motor_leg_L": lambda p: p.neuro.limb_power[2] if p.neuro.limb_power else 1.0,
+    "motor_leg_R": lambda p: p.neuro.limb_power[3] if p.neuro.limb_power else 1.0,
+    "sensory_level": lambda p: float(p.neuro.sensory_level),
+    "seizing": lambda p: 1.0 if 2 <= p.neuro.seizure <= 3 else 0.0,
+    "seizure_phase": lambda p: float(p.neuro.seizure),
+    "seizure_total_s": lambda p: p.neuro.seizure_total_s,
+    "shiver": lambda p: p.thermal.shiver,
+    "hypothermia_stage": lambda p: float(p.thermal.stage),
+    "cooling_rate": lambda p: p.thermal.cooling_rate_c_h,
+    "mean_skin_temp": lambda p: p.thermal.mean_skin_c,
+    "cold_shock": lambda p: p.resp.cold_shock,
+    "arrhythmia_hazard": lambda p: p.cv.arrhythmia_hazard,
+    "coag_competence": lambda p: p.coag.competence,
+    "myoglobin": lambda p: p.blood.myoglobin,
+    "potassium": lambda p: p.blood.k,
+    "pain": lambda p: p.pain.perceived,
+    "burn_leak": lambda p: p.flags.get("burn_leak", 0.0),
+    "burn_tbsa": lambda p: p.flags.get("burn_tbsa", 0.0),
+    "resp_depression": lambda p: p.pharm.effects.get("resp_depression", 0.0),
+    "analgesia": lambda p: p.pharm.effects.get("analgesia", 0.0),
+    "sedation": lambda p: p.pharm.effects.get("sedation", 0.0),
 }
 
 
