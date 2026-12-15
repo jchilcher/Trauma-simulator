@@ -8,6 +8,8 @@ volumes), and the 200 Hz beat loop must stay bounded.
 import math
 
 from traumasim import api
+from traumasim.core import scheduler
+from traumasim.core.enums import Tier
 from traumasim.physio import circulation, tiers
 
 
@@ -116,6 +118,30 @@ def test_t0_beat_loop_stable_and_resolved():
     assert cv.pulse_pressure > 10.0
     assert t0.beats > 300  # ~70 bpm over 300 s
     assert t0.paradox_mmhg < 8.0  # physiologic resting pulsus, well under the 10 mmHg mark
+
+
+def test_speed_management():
+    # interactive (non-headless) world: raising sim speed demotes T0 to T1 math and stretches
+    # the T2 step, so fast-forward stays real-time affordable (spec 6.1)
+    w = api.new_world(1, headless=False, t0_enabled=True, default_focus=0)
+    w.submit(api.cmd("spawn", t=0.0, params={"id": 1, "template": "reference_male"}))
+    w.submit(api.cmd("focus", 1, t=0.0))
+    w.advance(0.5)
+    p = w.patients[1]
+    assert p.tier == Tier.T0
+    # at normal speed a focused patient runs the pulsatile T0 model
+    w.clock.speed = 1.0
+    assert scheduler.effective_mode(w, p) == scheduler.MODE_T0
+    # beyond the demote speed, T0 falls back to T1 math (no pulsatile model)
+    w.clock.speed = w.config.demote_speed + 1.0
+    assert scheduler.effective_mode(w, p) == scheduler.MODE_T1
+    # the background T2 step stretches with speed, capped at t2_dt_max
+    assert scheduler.t2_dt(w) == w.config.t2_dt  # at/below t1_slow_speed, unchanged
+    w.clock.speed = w.config.t1_slow_speed * 4.0
+    assert scheduler.t2_dt(w) > w.config.t2_dt
+    assert scheduler.t2_dt(w) <= w.config.t2_dt_max
+    w.clock.speed = w.config.t1_slow_speed * 1000.0
+    assert scheduler.t2_dt(w) == w.config.t2_dt_max
 
 
 def test_t0_mean_matches_quasi_steady_map():
