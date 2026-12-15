@@ -56,6 +56,24 @@ def active_tourniquet(p, limb: str):
     return None
 
 
+_ARM_REGIONS = ("upper_arm", "forearm", "hand", "arm", "elbow", "wrist", "shoulder", "clavicle")
+_LEG_REGIONS = ("thigh", "leg", "lower_leg", "knee", "ankle", "foot", "hip")
+
+
+def _limb_of(s) -> str:
+    reg = s.region or ""
+    side = s.side if s.side in ("L", "R") else ""
+    if not side:
+        return ""
+    for r in _ARM_REGIONS:
+        if r in reg:
+            return "arm_" + side
+    for r in _LEG_REGIONS:
+        if r in reg:
+            return "leg_" + side
+    return ""
+
+
 def bleeds_for(p, target: str) -> list:
     """Active, compressible external/soft-tissue bleeds matching a region, limb or wound id."""
     out = []
@@ -437,6 +455,51 @@ def apply_effect(p, w, dev: Device, e: dict, ok: bool, sm: dict) -> None:
         cv.space["pericardial"] = v - drained
         dev.outcome = "pericardiocentesis drained %.0f mL" % drained
         return
+    if k == "head_elevation":
+        p.neuro.head_elevated = True
+        dev.outcome = "head of bed elevated 30 degrees"
+        return
+    if k == "head_flat":
+        p.neuro.head_elevated = False
+        return
+    if k == "cervical_collar":
+        p.flags["c_collar"] = 1.0
+        p.flags["smr"] = 1.0
+        # a rigid collar impedes jugular venous drainage, nudging ICP up
+        p.neuro.venous_obstruction = max(p.neuro.venous_obstruction, e.get("venous_obstruction", 0.3))
+        for s in p.body.structures.values():
+            if s.kind == "bone" and s.group.startswith("spine") and ("cerv" in s.id or s.id.startswith("C")):
+                s.splinted = True
+        dev.outcome = "cervical collar applied"
+        return
+    if k == "collar_loosen":
+        p.neuro.venous_obstruction = 0.0
+        dev.outcome = "collar loosened (venous drainage restored)"
+        return
+    if k == "spinal_motion_restriction":
+        p.flags["smr"] = 1.0
+        dev.outcome = "spinal motion restriction"
+        return
+    if k == "splint":
+        n = 0
+        for s in p.body.structures.values():
+            if s.kind == "bone" and s.fracture > 0 and (s.region == dev.target or _limb_of(s) == dev.target):
+                s.stable = True
+                s.splinted = True
+                n += 1
+        p.flags["splinted_" + dev.target] = 1.0
+        dev.params["pressure"] = e.get("pressure", 0.5)
+        dev.outcome = "%s splinted (%d bone%s)" % (dev.target, n, "" if n == 1 else "s")
+        return
+    if k == "burn_dressing":
+        p.flags["burn_dressed"] = 1.0
+        dev.outcome = "burns dressed"
+        return
+    if k == "burn_cooling":
+        # continuous relief while applied; set by apply_persistent, cleared on removal
+        dev.params["relief"] = e.get("relief", 0.6)
+        dev.outcome = "active cooling of the burn"
+        return
     if k == "reperfusion":
         ci = w.data.circ
         i = ci.region_index.get(dev.target, -1)
@@ -460,7 +523,8 @@ def apply_persistent(p, w) -> None:
         for dev in p.devices:
             if dev.status != ActionStatus.ACTIVE:
                 continue
-            if dev.kind in ("direct_pressure", "pressure_dressing", "junctional_tourniquet"):
+            if dev.kind in ("direct_pressure", "pressure_dressing", "junctional_tourniquet",
+                            "splint", "traction_splint", "sling"):
                 pr = dev.params.get("pressure", 1.0)
                 for b in bleeds_for(p, dev.target):
                     if pr > b.applied_pressure:
@@ -503,6 +567,17 @@ def apply_persistent(p, w) -> None:
         cv.cpr_quality = q
     else:
         cv.cpr_active = False
+    # active cooling gives continuous burn analgesia while applied
+    cool = 0.0
+    for dev in p.devices:
+        if dev.kind == "burn_cooling" and dev.status == ActionStatus.ACTIVE:
+            r = dev.params.get("relief", 0.6)
+            if r > cool:
+                cool = r
+    if cool > 0.0:
+        p.flags["burn_cooling"] = cool
+    elif "burn_cooling" in p.flags:
+        p.flags["burn_cooling"] = 0.0
     if not cv.cuff_p:
         return
     ci = w.data.circ

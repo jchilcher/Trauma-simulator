@@ -32,5 +32,6 @@
  "airway_edema_rate_per_h": 0.25,
  "leak_max": 1.0,
  "airway_edema_cap": 0.9,
- "airway_edema_delay_s": 600.0
+ "airway_edema_delay_s": 600.0,
+ "dressing_evap_reduction": 0.6
 }

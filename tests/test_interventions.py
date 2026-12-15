@@ -234,3 +234,75 @@ def test_pericardiocentesis_relieves_tamponade():
     w.submit(api.cmd("treat", 1, t=0.0, params={"action": "pericardiocentesis", "force_success": True}))
     w.advance(90.0)
     assert p.cv.p_peri < peri_before - 3.0
+
+
+# ---- head injury -----------------------------------------------------------------------
+
+def test_head_elevation_lowers_icp():
+    def tbi():
+        w, p = _w()
+        w.submit(api.cmd("injure", 1, t=2.0, params={
+            "mechanism": "lesion", "type": "epidural", "side": "R", "lumen": 0.7}))
+        return w, p
+    w, p = tbi(); w.advance(600.0)
+    icp_flat = p.neuro.icp
+    w2, p2 = tbi()
+    w2.submit(api.cmd("treat", 1, t=5.0, params={"action": "head_elevation", "force_success": True}))
+    w2.advance(600.0)
+    assert p2.neuro.head_elevated
+    assert p2.neuro.icp < icp_flat
+
+
+def test_cervical_collar_and_loosen():
+    w, p = _w()
+    w.submit(api.cmd("treat", 1, t=1.0, params={"action": "cervical_collar", "force_success": True}))
+    w.advance(30.0)
+    assert p.flags.get("c_collar", 0.0) > 0.5
+    assert p.neuro.venous_obstruction > 0.2
+    w.submit(api.cmd("treat", 1, t=0.0, params={"action": "collar_loosen", "force_success": True}))
+    w.advance(30.0)
+    assert p.neuro.venous_obstruction < 0.05
+
+
+# ---- musculoskeletal -------------------------------------------------------------------
+
+def test_splint_stabilizes_fracture():
+    w, p = _w()
+    w.submit(api.cmd("injure", 1, t=2.0, params={
+        "mechanism": "lesion", "type": "fracture", "bone": "femur_L", "kind": "comminuted"}))
+    w.advance(5.0)
+    femur = p.body.structures["femur_L"]
+    assert femur.fracture > 0 and not femur.stable  # comminuted femur is unstable
+    w.submit(api.cmd("treat", 1, t=0.0, params={"action": "splint", "target": "leg_L", "force_success": True}))
+    w.advance(60.0)
+    assert femur.stable and femur.splinted
+    assert p.flags.get("splinted_leg_L", 0.0) > 0.5
+
+
+# ---- burns -----------------------------------------------------------------------------
+
+def _burn(w, t=2.0, tbsa=0.3):
+    w.submit(api.cmd("injure", 1, t=t, params={
+        "mechanism": "burn", "agent": "flame", "tbsa": tbsa, "surface_temp_c": 120.0, "duration_s": 5.0}))
+
+
+def test_burn_dressing_cuts_evaporative_loss():
+    w, p = _w(); _burn(w)
+    w.advance(1800.0)
+    evap_open = p.fluids.evap_total_ml
+    w2, p2 = _w(); _burn(w2)
+    w2.submit(api.cmd("treat", 1, t=60.0, params={"action": "burn_dressing", "force_success": True}))
+    w2.advance(1800.0)
+    assert p2.flags.get("burn_dressed", 0.0) > 0.5
+    assert p2.fluids.evap_total_ml < evap_open
+
+
+def test_burn_cooling_relieves_pain():
+    w, p = _w(); _burn(w)
+    w.advance(120.0)
+    pain_open = p.pain.input
+    w2, p2 = _w(); _burn(w2)
+    w2.submit(api.cmd("treat", 1, t=30.0, params={"action": "burn_cooling", "force_success": True}))
+    w2.advance(120.0)
+    assert p2.flags.get("burn_cooling", 0.0) > 0.3
+    assert p2.pain.input < pain_open

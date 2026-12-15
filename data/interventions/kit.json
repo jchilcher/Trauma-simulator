@@ -856,6 +856,190 @@
     }
    ],
    "removal_effects": []
+  },
+  "head_elevation": {
+   "name": "head elevation 30 degrees",
+   "category": "head",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    15
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "head_elevation"
+    }
+   ],
+   "removal_effects": [
+    {
+     "kind": "head_flat"
+    }
+   ]
+  },
+  "cervical_collar": {
+   "name": "cervical collar",
+   "category": "head",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    15
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "cervical_collar",
+     "venous_obstruction": 0.3
+    }
+   ],
+   "removal_effects": [
+    {
+     "kind": "collar_loosen"
+    }
+   ]
+  },
+  "collar_loosen": {
+   "name": "collar loosening",
+   "category": "head",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    15
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "collar_loosen"
+    }
+   ],
+   "removal_effects": []
+  },
+  "spinal_motion_restriction": {
+   "name": "spinal motion restriction",
+   "category": "musculoskeletal",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    15
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "spinal_motion_restriction"
+    }
+   ],
+   "removal_effects": []
+  },
+  "splint": {
+   "name": "splint",
+   "category": "musculoskeletal",
+   "target": "limb",
+   "preconditions": [],
+   "duration_s": [
+    20,
+    45
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "splint",
+     "pressure": 0.5
+    }
+   ],
+   "removal_effects": []
+  },
+  "traction_splint": {
+   "name": "traction splint",
+   "category": "musculoskeletal",
+   "target": "limb",
+   "preconditions": [],
+   "duration_s": [
+    45,
+    90
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "splint",
+     "pressure": 0.8
+    }
+   ],
+   "removal_effects": []
+  },
+  "sling": {
+   "name": "sling",
+   "category": "musculoskeletal",
+   "target": "limb",
+   "preconditions": [],
+   "duration_s": [
+    15,
+    30
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "splint",
+     "pressure": 0.3
+    }
+   ],
+   "removal_effects": []
+  },
+  "burn_dressing": {
+   "name": "dry burn dressing",
+   "category": "burns",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    20,
+    40
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "burn_dressing"
+    }
+   ],
+   "removal_effects": []
+  },
+  "burn_cooling": {
+   "name": "burn cooling",
+   "category": "burns",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    15
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "burn_cooling",
+     "relief": 0.6
+    }
+   ],
+   "removal_effects": []
   }
  }
 }

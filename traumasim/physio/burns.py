@@ -27,8 +27,10 @@ def step(p, w, dt: float) -> None:
         if leak > bt["leak_max"]:
             leak = bt["leak_max"]
         p.flags["burn_leak"] = leak
-        # evaporative water loss from the interstitium (mL over this step)
+        # evaporative water loss from the interstitium (mL over this step); a dry dressing
+        # restores part of the lost water barrier
         ml_h = bt["evap_ml_h_per_tbsa_pct"] * tbsa * 100.0
+        ml_h *= 1.0 - bt.get("dressing_evap_reduction", 0.6) * p.flags.get("burn_dressed", 0.0)
         dv = ml_h * dt / 3600.0
         f = p.fluids
         if dv > f.interstitial_ml - 1000.0:

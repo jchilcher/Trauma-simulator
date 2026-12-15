@@ -91,11 +91,13 @@ def step(p, w, dt: float) -> None:
             if s.burn_depth >= 1:
                 area = s.tbsa_frac * s.burn_frac * 100.0
                 if s.burn_depth == 1:
-                    raw += bn["superficial_per_tbsa"] * area
+                    braw = bn["superficial_per_tbsa"] * area
                 elif s.burn_depth == 2:
-                    raw += (bn["partial_per_tbsa"] if s.burn_omega < 1.0 else bn["deep_partial_per_tbsa"]) * area
+                    braw = (bn["partial_per_tbsa"] if s.burn_omega < 1.0 else bn["deep_partial_per_tbsa"]) * area
                 else:
-                    raw += bn["full_margin_per_tbsa"] * area
+                    braw = bn["full_margin_per_tbsa"] * area
+                # cooling a fresh burn quiets the nociceptors (dressing/running water)
+                raw += braw * (1.0 - p.flags.get("burn_cooling", 0.0))
             if s.contusions > 0.0:
                 raw += wn["laceration"] * 0.4 * s.contusions * (1.0 + 0.5 * move_frac)
             if s.abrasion > 0.0:
