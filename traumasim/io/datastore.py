@@ -68,10 +68,10 @@ def build_circ_index(tab: dict) -> CircIndex:
     for i, c in enumerate(comps):
         ci.names.append(c["id"])
         ci.index[c["id"]] = i
-        ci.v0.append(float(c["v0_ml"]))
         ci.c.append(float(c["c_ml_mmhg"]))
+        ci.v0.append(float(c["v_ml"]) - float(c["c_ml_mmhg"]) * float(c["p_mmhg"]))
         ci.thoracic.append(bool(c.get("thoracic", False)))
-        ci.frac.append(float(c.get("init_frac", 0.0)))
+        ci.frac.append(float(c["v_ml"]) / float(tab["reference_blood_volume_ml"]))
     ci.heart = ci.index["heart"]
     ci.pa = ci.index["pulm_art"]
     ci.pv = ci.index["pulm_ven"]

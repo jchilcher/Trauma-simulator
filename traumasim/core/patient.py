@@ -531,6 +531,8 @@ class BleedSite:
     wound_id: int = -1
     limb: str = ""
     region: str = ""
+    pos_y: float = 0.0
+    retract: float = 1.0
     active: bool = True
     t: float = 0.0
     dislodged: int = 0

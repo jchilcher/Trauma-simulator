@@ -74,6 +74,16 @@ def apply_command(w, cmd: Command) -> int:
                 cur = getattr(w.config, k)
                 setattr(w.config, k, type(cur)(prm[k]))
         return OK
+    if t == "injure":
+        p = w.patients.get(cmd.patient_id)
+        if p is None:
+            return ERR_UNKNOWN_PATIENT
+        from traumasim.injury.apply import injure
+        st, msgs = injure(w, p, prm)
+        w.touched_t[p.id] = w.t
+        for m in msgs:
+            log_event(w, p.id, "injury", Severity.WARNING if st == OK else Severity.NOTICE, m)
+        return st
     if t == "set_pose":
         p = w.patients.get(cmd.patient_id)
         if p is None:

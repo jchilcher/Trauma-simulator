@@ -1,0 +1,20 @@
+{
+  "_note": "Henriques & Moritz (1947) damage integral with depth attenuation by thermal penetration depth 2*sqrt(alpha*t).",
+  "A_per_s": 3.1e98,
+  "Ea_j_mol": 6.28e5,
+  "alpha_m2_s": 1.0e-7,
+  "basal_depth_m": 0.00008,
+  "dermal_depth_m": 0.002,
+  "omega_superficial": 0.53,
+  "omega_partial": 1.0,
+  "omega_full": 1.0,
+  "dt_s": 0.1,
+  "sources": {"flame": {"surface_c": 120.0}, "contact": {"surface_c": 0.0}, "flash": {"surface_c": 85.0}, "scald": {"surface_c": 0.0}},
+  "inhalation_face_tbsa": 0.01,
+  "leak_per_tbsa": 3.0,
+  "leak_tau_h": 3.0,
+  "evap_ml_h_per_tbsa_pct": 2.0,
+  "pain_partial": 1.0,
+  "pain_full": 0.2,
+  "airway_edema_rate_per_h": 0.25
+}
