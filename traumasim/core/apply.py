@@ -109,6 +109,19 @@ def apply_command(w, cmd: Command) -> int:
             return ERR_UNKNOWN_PATIENT
         p.pose = int(prm.get("pose", 0))
         return OK
+    if t == "move_patient":
+        p = w.patients.get(cmd.patient_id)
+        if p is None:
+            return ERR_UNKNOWN_PATIENT
+        if p.status == 2:
+            return ERR_DEAD
+        from traumasim.physio import handling
+        move_type = str(prm.get("move", prm.get("type", "roll")))
+        if "pose" in prm:
+            p.pose = int(prm["pose"])
+        handling.move(p, w, move_type)
+        w.touched_t[p.id] = w.t
+        return OK
     return OK
 
 

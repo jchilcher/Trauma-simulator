@@ -344,6 +344,227 @@
      "gamma": 1.0
     }
    }
+  },
+  "epinephrine": {
+   "class": "catecholamine",
+   "vc_l": 10.0,
+   "k10": 0.012,
+   "k12": 0.006,
+   "k21": 0.004,
+   "ke0": 0.1,
+   "routes": {
+    "iv": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "io": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "im": {
+     "bioavail": 1.0,
+     "ka": 0.02
+    }
+   },
+   "default_mg": {
+    "iv": 1.0,
+    "io": 1.0,
+    "im": 0.5
+   },
+   "effects": {
+    "chronotropy": {
+     "emax": 0.6,
+     "ec50": 8.0,
+     "gamma": 1.4
+    },
+    "inotropy": {
+     "emax": 0.9,
+     "ec50": 8.0,
+     "gamma": 1.4
+    },
+    "alpha": {
+     "emax": 0.9,
+     "ec50": 12.0,
+     "gamma": 1.4
+    }
+   }
+  },
+  "atropine": {
+   "class": "antimuscarinic",
+   "vc_l": 30.0,
+   "k10": 0.0015,
+   "k12": 0.004,
+   "k21": 0.003,
+   "ke0": 0.03,
+   "routes": {
+    "iv": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "io": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "im": {
+     "bioavail": 1.0,
+     "ka": 0.02
+    }
+   },
+   "default_mg": {
+    "iv": 1.0,
+    "io": 1.0,
+    "im": 1.0
+   },
+   "effects": {
+    "chronotropy": {
+     "emax": 0.8,
+     "ec50": 10.0,
+     "gamma": 1.5
+    }
+   }
+  },
+  "amiodarone": {
+   "class": "antiarrhythmic",
+   "vc_l": 40.0,
+   "k10": 0.0008,
+   "k12": 0.003,
+   "k21": 0.002,
+   "ke0": 0.02,
+   "routes": {
+    "iv": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "io": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    }
+   },
+   "default_mg": {
+    "iv": 300.0,
+    "io": 300.0
+   },
+   "effects": {
+    "antiarrhythmic": {
+     "emax": 0.9,
+     "ec50": 2000.0,
+     "gamma": 1.5
+    },
+    "venodilation": {
+     "emax": 0.2,
+     "ec50": 2000.0,
+     "gamma": 1.5
+    }
+   }
+  },
+  "rocuronium": {
+   "class": "nmb",
+   "vc_l": 18.0,
+   "k10": 0.0006,
+   "k12": 0.004,
+   "k21": 0.0025,
+   "ke0": 0.02,
+   "routes": {
+    "iv": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "io": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    }
+   },
+   "default_mg": {
+    "iv": 100.0,
+    "io": 100.0
+   },
+   "effects": {
+    "paralysis": {
+     "emax": 1.0,
+     "ec50": 1200.0,
+     "gamma": 3.0
+    },
+    "reflex_depression": {
+     "emax": 1.0,
+     "ec50": 1200.0,
+     "gamma": 3.0
+    }
+   }
+  },
+  "succinylcholine": {
+   "class": "nmb",
+   "vc_l": 15.0,
+   "k10": 0.02,
+   "k12": 0.004,
+   "k21": 0.003,
+   "ke0": 0.12,
+   "routes": {
+    "iv": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "io": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "im": {
+     "bioavail": 0.8,
+     "ka": 0.02
+    }
+   },
+   "default_mg": {
+    "iv": 100.0,
+    "io": 100.0,
+    "im": 150.0
+   },
+   "effects": {
+    "paralysis": {
+     "emax": 1.0,
+     "ec50": 900.0,
+     "gamma": 3.0
+    },
+    "reflex_depression": {
+     "emax": 1.0,
+     "ec50": 900.0,
+     "gamma": 3.0
+    }
+   },
+   "k_bump_meq": 8.0,
+   "k_bump_ref_mg": 100.0
+  },
+  "ondansetron": {
+   "class": "antiemetic",
+   "vc_l": 50.0,
+   "k10": 0.0009,
+   "k12": 0.003,
+   "k21": 0.002,
+   "ke0": 0.02,
+   "routes": {
+    "iv": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "io": {
+     "bioavail": 1.0,
+     "ka": 0.0
+    },
+    "im": {
+     "bioavail": 1.0,
+     "ka": 0.02
+    }
+   },
+   "default_mg": {
+    "iv": 4.0,
+    "io": 4.0,
+    "im": 4.0
+   },
+   "effects": {
+    "antiemetic": {
+     "emax": 0.9,
+     "ec50": 30.0,
+     "gamma": 1.5
+    }
+   }
   }
  }
 }

@@ -138,3 +138,19 @@ the range is noted. Nothing here is medical guidance.
 - Spodick DH, 2003. Acute cardiac tamponade. *N Engl J Med* 349:684-690. (tamponade: rising CVP, narrowing pulse pressure, pulsus paradoxus, PEA)
 - Shabetai R, 2004. Pulsus paradoxus: definition and mechanism. (respiratory ventricular interdependence under a constrained pericardium as the mechanism amplifying the inspiratory systolic fall)
 - Leigh-Smith S, Harris T, 2005. Tension pneumothorax — time for a re-think? *Emerg Med J* 22:8-16. (tension physiology: progressive hypoxia then obstructive shock; needle decompression relieves tension without re-expanding the lung)
+
+## Resuscitation drugs and neuromuscular blockers (data/drugs/pkpd.json, M5)
+- Zaritsky A, 1993. Catecholamines, inotropes, and vasopressors in resuscitation. (epinephrine: beta-1 chronotropy/inotropy and alpha-1 vasoconstriction; short effect-site half-life)
+- Brown L, et al., 2018. Pharmacology of atropine for symptomatic bradycardia. (antimuscarinic vagolytic chronotropy)
+- Kudenchuk PJ, et al., 1999. Amiodarone for resuscitation after out-of-hospital cardiac arrest due to ventricular fibrillation. *N Engl J Med* 341:871-878. (class III antiarrhythmic suppression of VF/VT; peri-infusion hypotension)
+- Naguib M, et al., 2002. Advances in neuromuscular pharmacology (rocuronium and succinylcholine onset/offset and effect-site kinetics).
+- Martyn JA, Richtsfeld M, 2006. Succinylcholine-induced hyperkalemia. *Anesthesiology* 104:158-169. (dose-scaled potassium efflux from depolarising block)
+- Gan TJ, et al., 2014. Consensus guidelines for the management of postoperative nausea and vomiting. (ondansetron 5-HT3 antiemetic). All doses are simulation parameters, not clinical guidance.
+
+## Osmotherapy and intracranial pressure (data/physiology/intracranial.json, data/circulation/blood.json, M5)
+- Rockswold GL, et al., 2009. Hypertonic saline and mannitol for intracranial hypertension. (osmolar reduction of cerebral edema and ICP)
+- Ropper AH, 2012. Hyperosmolar therapy for raised intracranial pressure. *N Engl J Med* 367:746-752. (serum osmolality draws free water from brain tissue; effect magnitude and ceiling)
+
+## Patient handling (data/physiology/handling.json, M5)
+- Connor D, et al., 2013. Pre-hospital spinal immobilisation: handling of patients with suspected unstable spinal injury. (handling without motion restriction can worsen an unstable cord injury)
+- Southard PA, 2009. Field care of musculoskeletal injuries: immobilisation reduces further displacement and re-bleeding of unstable fractures. Handling intensities are game-tuned, not clinical measurements.

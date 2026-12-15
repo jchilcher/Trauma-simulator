@@ -94,6 +94,10 @@ def step(p, w, dt: float) -> None:
             h_pea = pe["rate"] * (pe["map_below"] - cv.map) / 10.0
             if cv.p_peri > 15.0 or p.resp.mediastinal_shift > 0.5 or p.resp.mediastinal_shift < -0.5:
                 h_pea += pe["obstructive_rate"]
+        aa = p.pharm.effects.get("antiarrhythmic", 0.0)
+        if aa > 0.0:
+            h_vf *= 1.0 - aa
+            h_vt *= 1.0 - aa
         cv.arrhythmia_hazard = h_vf + h_vt + h_pea
         u = rng.uniform()
         if u < _p(h_vf, dt):
@@ -119,10 +123,15 @@ def step(p, w, dt: float) -> None:
                 set_rhythm(p, w, Rhythm.SINUS, "spontaneous conversion")
         return
     if rh == Rhythm.VT_PULSE:
+        aa = p.pharm.effects.get("antiarrhythmic", 0.0)
         if cv.map < rd["vt_pulse_loss_map"]:
             set_rhythm(p, w, Rhythm.VT_PULSELESS, "pulse lost")
             return
-        if rng.uniform() < _p(rd["vt_to_vf"], dt):
+        # antiarrhythmic (amiodarone) can convert VT back to sinus and resists degeneration
+        if aa > 0.0 and rng.uniform() < _p(rd.get("vt_to_sinus_aa", 0.05) * aa, dt):
+            set_rhythm(p, w, Rhythm.SINUS, "antiarrhythmic conversion")
+            return
+        if rng.uniform() < _p(rd["vt_to_vf"] * (1.0 - aa), dt):
             set_rhythm(p, w, Rhythm.VF, "degeneration")
         return
     if rh == Rhythm.VT_PULSELESS:

@@ -64,6 +64,12 @@ def give(w, p, drug: str, params: dict) -> tuple[int, str]:
         ds.depot_mg += avail
     ds.total_mg += dose
     ds.last_t = w.t
+    # depolarising block releases potassium from muscle (succinylcholine)
+    kb = d.get("k_bump_meq", 0.0)
+    if kb > 0.0:
+        ref = d.get("k_bump_ref_mg", dose)
+        if ref > 0.0:
+            p.blood.k_load_meq += kb * dose / ref
     log_event(w, p.id, "drug", Severity.INFO, "%s %.3g mg %s" % (drug.replace("_", " "), dose, route))
     return OK, "given"
 

@@ -145,3 +145,53 @@ Perf (one focused T0 patient, reference_male, this container): 600 s of sim in 6
 93x real time, ~107 us per master tick, ~1.1% of a core. Four focused T0 patients therefore
 cost roughly 4-5% of a core, within the T0 budget; T2 background patients are unchanged and
 remain the M9/R20 optimization target.
+
+## M5 — interventions engine, full kit, pharmacology
+
+Full intervention kit (data/interventions/kit.json, 43 interventions) wired to existing
+physiology, grouped as in spec 13:
+- Hemorrhage: direct pressure, wound packing (plain/hemostatic), pressure dressing,
+  tourniquet, junctional tourniquet, pelvic binder — write bleed applied_pressure/packing/
+  hemostatic_agent; a hemostatic agent accelerates clotting.
+- Airway: head-tilt/chin-lift, jaw thrust, recovery position, OPA (gags if the airway is
+  reactive), NPA, suction, supraglottic airway, intubation (can fail to a difficult airway),
+  surgical cricothyrotomy — write resp patency, protection, adjunct and obstruction.
+- Breathing: chest seal (vented, or occlusive which can tension an open pneumothorax),
+  needle decompression, finger thoracostomy, chest tube, oxygen (nasal cannula/mask/NRB),
+  bag-valve-mask — write the pleural seal/vent/drain, FiO2 and assisted ventilation.
+- Circulation/arrest: CPR (rate/depth to quality), defibrillation (shockable rhythms only;
+  ROSC gated on myocardial injury and circulating volume), pericardiocentesis.
+- Head: head elevation/flat, cervical collar, collar loosen, spinal motion restriction.
+- Musculoskeletal: splint, traction splint, sling.
+- Burns: burn dressing (cuts evaporative loss), burn cooling (relieves pain).
+
+Pharmacology (data/drugs/pkpd.json): six resuscitation/RSI drugs added to the existing
+two-compartment PK + effect-site Hill PD engine, reusing the effect keys the physiology
+already consumes — epinephrine (chronotropy/inotropy/alpha), atropine (chronotropy),
+amiodarone (antiarrhythmic + venodilation), rocuronium and succinylcholine (paralysis +
+reflex depression; succinylcholine also adds a dose-scaled potassium load), ondansetron
+(antiemetic). New physiology hooks, each behind a data constant that defaults existing
+scenarios to no change: osmotherapy (HTS/mannitol infusions) -> cerebral edema reduction ->
+ICP (traumasim/physio/intracranial.py); antiarrhythmic -> VF/VT hazard scaling and VT->sinus
+conversion (traumasim/physio/rhythm.py).
+
+Handling (traumasim/physio/handling.py, data/physiology/handling.json): move_patient sets a
+transient `handling` level (drag/carry/roll/log_roll/sit_up) that pain, clot dislodgement and
+VF-in-hypothermia already read and that decays with a time constant; a move also rolls, once,
+the discrete mechanical consequences — unstable unsplinted fractures displace and shed their
+clot, and an unstable spinal injury worsens the cord when moved without spinal motion
+restriction. Assessment commands are deferred to M6 with the signs/present layer they feed.
+
+Intervention tests (tests/test_interventions.py, 34 tests): direction-of-effect proofs that
+each kit item moves real state — hemorrhage control, airway maneuvers/adjuncts/tubes,
+chest decompression/seal/tube, oxygen/BVM, CPR/defibrillation/ROSC, pericardiocentesis,
+head elevation, cervical collar, splinting, burn dressing/cooling, the six receptor drugs
+(pressor, chronotrope, antiarrhythmic hazard reduction, paralysis, suxamethonium
+hyperkalaemia, antiemetic), osmotherapy edema reduction, and handling (fracture displacement
+with and without a splint, cord worsening with and without SMR, handling decay).
+
+M5 gate (intervention-dependent assertions in R3-R19 pass): met — the reference scenarios
+R3-R19 remain green.
+
+Tests: full suite 109 passed (was 74 at end of M4: +34 intervention/pharmacology/handling
+tests). No stubs; every kit item and drug moves real state.

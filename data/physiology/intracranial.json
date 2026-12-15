@@ -85,7 +85,9 @@
   "energy_failure_ml_per_region": 6.0,
   "grow_tau_h": 8.0,
   "resolve_tau_h": 48.0,
-  "ischemia_rate_gain": 3.0
+  "ischemia_rate_gain": 3.0,
+  "osmo_reduction_per_osm": 0.0015,
+  "osmo_reduction_max": 0.45
  },
  "herniation": {
   "subfalcine": {

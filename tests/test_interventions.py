@@ -306,3 +306,196 @@ def test_burn_cooling_relieves_pain():
     w2.advance(120.0)
     assert p2.flags.get("burn_cooling", 0.0) > 0.3
     assert p2.pain.input < pain_open
+
+
+# ---- pharmacology (receptor drugs) -----------------------------------------------------
+
+def _w_iv():
+    w, p = _w()
+    w.submit(api.cmd("treat", 1, t=0.0, params={
+        "action": "iv_access", "target": "arm_L", "force_success": 1, "duration_s": 1}))
+    w.advance(2.0)
+    return w, p
+
+
+def _give(w, drug, mg, t=5.0, route="iv"):
+    w.submit(api.cmd("give_drug", 1, t=t, params={"drug": drug, "dose_mg": mg, "route": route}))
+
+
+def test_epinephrine_is_a_pressor_in_shock():
+    # in haemorrhagic shock the baroreflex is already maximal, so epinephrine's
+    # direct chronotropy and alpha vasoconstriction show through as HR and MAP rising
+    w, p = _w_iv()
+    w.submit(api.cmd("injure", 1, t=1.0, params={
+        "mechanism": "lesion", "type": "vessel",
+        "vessel": "superficial_femoral_artery_L", "lumen": 0.8}))
+    w.advance(400.0)
+    hr0, map0 = p.cv.hr, p.cv.map
+    _give(w, "epinephrine", 0.5, t=401.0)
+    w.advance(40.0)
+    assert p.cv.hr > hr0
+    assert p.cv.map > map0 + 5.0
+    assert p.pharm.effects.get("inotropy", 0.0) > 0.2
+    assert p.pharm.effects.get("alpha", 0.0) > 0.2
+
+
+def test_atropine_raises_heart_rate():
+    w, p = _w_iv()
+    w.advance(60.0)
+    hr0 = p.cv.hr
+    _give(w, "atropine", 1.0, t=61.0)
+    w.advance(90.0)
+    assert p.cv.hr > hr0 + 15.0
+    assert p.pharm.effects.get("chronotropy", 0.0) > 0.3
+
+
+def test_amiodarone_lowers_arrhythmia_hazard():
+    # a cardiac contusion gives a standing VF/VT hazard; amiodarone's antiarrhythmic
+    # effect scales that hazard down (same seed -> both worlds stay in sinus here)
+    def run(give):
+        w, p = _w_iv()
+        p.cv.cardiac_contusion = 1.0
+        if give:
+            _give(w, "amiodarone", 300.0, t=3.0)
+        w.advance(10.0)
+        return p
+    pa = run(False)
+    pb = run(True)
+    assert pa.cv.rhythm == Rhythm.SINUS and pb.cv.rhythm == Rhythm.SINUS
+    assert pa.cv.arrhythmia_hazard > 0.0
+    assert pb.pharm.effects.get("antiarrhythmic", 0.0) > 0.0
+    assert pb.cv.arrhythmia_hazard < pa.cv.arrhythmia_hazard
+
+
+def test_rocuronium_paralyses():
+    w, p = _w_iv()
+    _give(w, "rocuronium", 100.0)
+    w.advance(180.0)
+    assert p.pharm.effects.get("paralysis", 0.0) > 0.5
+    assert p.pharm.effects.get("reflex_depression", 0.0) > 0.5
+    assert p.resp.capacity == 0.0  # no spontaneous ventilation under full blockade
+
+
+def test_succinylcholine_paralyses_and_bumps_potassium():
+    w, p = _w_iv()
+    w.advance(30.0)
+    k0 = p.blood.k
+    _give(w, "succinylcholine", 100.0, t=31.0)
+    w.advance(60.0)
+    assert p.pharm.effects.get("paralysis", 0.0) > 0.5
+    assert p.blood.k > k0 + 0.3  # depolarising block leaks potassium
+
+
+def test_ondansetron_reduces_opioid_nausea():
+    w, p = _w_iv()
+    _give(w, "morphine", 20.0)
+    w.advance(600.0)
+    nausea_opioid = p.neuro.nausea
+    w2, p2 = _w_iv()
+    _give(w2, "morphine", 20.0)
+    _give(w2, "ondansetron", 4.0, t=6.0)
+    w2.advance(600.0)
+    assert nausea_opioid > 0.1
+    assert p2.pharm.effects.get("antiemetic", 0.0) > 0.0
+    assert p2.neuro.nausea < nausea_opioid
+
+
+def test_osmotherapy_shrinks_cerebral_edema():
+    # hypertonic saline / mannitol raise serum osmolality and draw water out of
+    # oedematous brain; the oedema volume that feeds ICP falls
+    def run(give):
+        w, p = _w_iv()
+        w.submit(api.cmd("injure", 1, t=2.0, params={
+            "mechanism": "lesion", "type": "contusion", "side": "R", "severity": 0.9}))
+        if give:
+            w.advance(1798.0)
+            w.submit(api.cmd("treat", 1, t=1800.0, params={
+                "action": "infuse", "fluid": "mannitol", "rate": "bolus",
+                "volume_ml": 350, "force_success": 1}))
+            w.advance(1800.0)
+        else:
+            w.advance(3600.0)
+        return p
+    p_none = run(False)
+    p_osmo = run(True)
+    ed_none = sum(p_none.neuro.edema_ml)
+    ed_osmo = sum(p_osmo.neuro.edema_ml)
+    assert ed_none > 5.0
+    assert p_osmo.fluids.mannitol_osm > 0.0
+    assert ed_osmo < ed_none * 0.9
+
+
+# ---- handling (moving the patient) -----------------------------------------------------
+
+def _moves(w, kind="roll", n=8):
+    for _ in range(n):
+        w.submit(api.cmd("move_patient", 1, t=w.t + 0.5, params={"move": kind}))
+        w.advance(3.0)
+
+
+def test_move_displaces_unstable_fracture_and_sheds_clot():
+    w, p = _w()
+    w.submit(api.cmd("injure", 1, t=1.0, params={
+        "mechanism": "lesion", "type": "fracture", "bone": "femur_L", "kind": "comminuted"}))
+    w.advance(120.0)
+    femur = p.body.structures["femur_L"]
+    assert not femur.stable
+    disp0 = femur.displacement_mm
+    clot0 = max((b.clot_strength for b in p.bleeds if b.source_structure == "femur_L"), default=0.0)
+    _moves(w, "drag")
+    clot1 = max((b.clot_strength for b in p.bleeds if b.source_structure == "femur_L"), default=0.0)
+    assert femur.displacement_mm > disp0
+    assert clot1 < clot0  # moving an unsplinted unstable fracture dislodges its clot
+
+
+def test_splint_protects_fracture_during_move():
+    w, p = _w()
+    w.submit(api.cmd("injure", 1, t=1.0, params={
+        "mechanism": "lesion", "type": "fracture", "bone": "femur_L", "kind": "comminuted"}))
+    w.advance(60.0)
+    w.submit(api.cmd("treat", 1, t=w.t + 0.5, params={
+        "action": "splint", "target": "leg_L", "force_success": True}))
+    w.advance(60.0)
+    femur = p.body.structures["femur_L"]
+    assert femur.splinted
+    disp0 = femur.displacement_mm
+    _moves(w, "drag")
+    assert femur.displacement_mm == disp0  # a splinted fracture rides through the move
+
+
+def _cervical_cord(w):
+    w.submit(api.cmd("injure", 1, t=1.0, params={
+        "mechanism": "lesion", "type": "fracture", "bone": "vert_C5", "kind": "simple"}))
+    w.submit(api.cmd("injure", 1, t=1.0, params={
+        "mechanism": "lesion", "type": "cord", "level": "C6", "complete": False, "severity": 0.4}))
+    w.advance(30.0)
+
+
+def test_move_without_smr_worsens_unstable_cord():
+    w, p = _w()
+    _cervical_cord(w)
+    assert p.flags.get("unstable_spine", 0.0) > 0.5
+    ci0 = p.body.structures["cord_C6"].cord_integrity
+    _moves(w, "roll")
+    assert p.body.structures["cord_C6"].cord_integrity < ci0
+
+
+def test_spinal_motion_restriction_protects_cord_during_move():
+    w, p = _w()
+    _cervical_cord(w)
+    w.submit(api.cmd("treat", 1, t=w.t + 0.5, params={
+        "action": "spinal_motion_restriction", "force_success": True}))
+    w.advance(60.0)
+    assert p.flags.get("smr", 0.0) > 0.5
+    ci0 = p.body.structures["cord_C6"].cord_integrity
+    _moves(w, "roll")
+    assert p.body.structures["cord_C6"].cord_integrity == ci0
+
+
+def test_handling_fades_after_a_move():
+    w, p = _w()
+    w.submit(api.cmd("move_patient", 1, t=w.t + 0.5, params={"move": "drag"}))
+    w.advance(1.0)
+    assert p.handling > 0.3
+    w.advance(45.0)
+    assert p.handling < 0.05  # the disturbance decays between moves

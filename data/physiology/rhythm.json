@@ -1,17 +1,53 @@
 {
-  "_note": "Per-second rhythm transition hazards. Values chosen to give plausible timing in reference scenarios; see SOURCES.md (rhythm).",
-  "sinus_to_af": {"base": 0.0, "temp_below": 32.0, "temp_rate": 0.0006, "ischemia_rate": 0.0005, "contusion_rate": 0.0006, "k_above": 6.5, "k_rate": 0.0005},
-  "to_vf": {"base": 0.0, "temp_below": 28.0, "temp_rate": 0.0015, "handling_mult": 6.0, "ischemia_rate": 0.0012, "k_above": 7.0, "k_rate": 0.004, "hypoxia_rate": 0.0006, "contusion_rate": 0.0004},
-  "to_vt": {"ischemia_rate": 0.0004, "k_rate": 0.002, "contusion_rate": 0.0006},
-  "vt_to_vf": 0.01,
-  "vt_pulse_loss_map": 45.0,
-  "pea": {"map_below": 30.0, "cpp_below": 15.0, "rate": 0.02, "obstructive_rate": 0.03},
-  "pea_to_asystole": 0.004,
-  "vf_to_asystole": 0.0025,
-  "af_to_sinus": 0.0003,
-  "rosc_from_pea": {"rate": 0.02, "map_min": 50.0},
-  "vf_amplitude_tau_min": 6.0,
-  "myocardial_ischemia": {"o2_tau_s": 30.0, "injury_rate": 0.0015, "recovery_rate": 0.0003, "contractility_loss": 0.7},
-  "brain_death_arrest_min": 30.0,
-  "death_arrest_min": 20.0
+ "_note": "Per-second rhythm transition hazards. Values chosen to give plausible timing in reference scenarios; see SOURCES.md (rhythm).",
+ "sinus_to_af": {
+  "base": 0.0,
+  "temp_below": 32.0,
+  "temp_rate": 0.0006,
+  "ischemia_rate": 0.0005,
+  "contusion_rate": 0.0006,
+  "k_above": 6.5,
+  "k_rate": 0.0005
+ },
+ "to_vf": {
+  "base": 0.0,
+  "temp_below": 28.0,
+  "temp_rate": 0.0015,
+  "handling_mult": 6.0,
+  "ischemia_rate": 0.0012,
+  "k_above": 7.0,
+  "k_rate": 0.004,
+  "hypoxia_rate": 0.0006,
+  "contusion_rate": 0.0004
+ },
+ "to_vt": {
+  "ischemia_rate": 0.0004,
+  "k_rate": 0.002,
+  "contusion_rate": 0.0006
+ },
+ "vt_to_vf": 0.01,
+ "vt_pulse_loss_map": 45.0,
+ "pea": {
+  "map_below": 30.0,
+  "cpp_below": 15.0,
+  "rate": 0.02,
+  "obstructive_rate": 0.03
+ },
+ "pea_to_asystole": 0.004,
+ "vf_to_asystole": 0.0025,
+ "af_to_sinus": 0.0003,
+ "rosc_from_pea": {
+  "rate": 0.02,
+  "map_min": 50.0
+ },
+ "vf_amplitude_tau_min": 6.0,
+ "myocardial_ischemia": {
+  "o2_tau_s": 30.0,
+  "injury_rate": 0.0015,
+  "recovery_rate": 0.0003,
+  "contractility_loss": 0.7
+ },
+ "brain_death_arrest_min": 30.0,
+ "death_arrest_min": 20.0,
+ "vt_to_sinus_aa": 0.05
 }

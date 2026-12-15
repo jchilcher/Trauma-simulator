@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from traumasim.core.enums import LifeStatus
 from traumasim.physio import autonomic, blood, cardio_t0, circulation, coag, cord, events, eyes, fluids, gas
-from traumasim.physio import burns, hemorrhage, intracranial, metabolic, msk, neuro, pain, resp, rhythm, seizure
+from traumasim.physio import burns, handling, hemorrhage, intracranial, metabolic, msk, neuro, pain, resp, rhythm, seizure
 from traumasim.physio import skin, thermal
 from traumasim.interventions import engine as iv_engine
 
@@ -93,6 +93,8 @@ def step_patient(p, w, mode: int, dt_fast: float, do_resp: bool, dt_resp: float,
         pkpd.step(p, w, dt_slow)
         # 12. pain and nociception
         pain.step(p, w, dt_slow)
+        # handling: the transient disturbance from a move fades between moves
+        handling.decay(p, w, dt_slow)
         # 14. events
         events.step(p, w)
     if p.status == LifeStatus.DEAD:

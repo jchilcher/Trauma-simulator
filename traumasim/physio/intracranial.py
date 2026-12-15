@@ -75,6 +75,19 @@ def step(p, w, dt: float) -> None:
         e0 += v * wj[0]
         e1 += v * wj[1]
         e2 += v * wj[2]
+    # osmotherapy (hypertonic saline, mannitol) raises serum osmolality and draws free
+    # water out of brain tissue, shrinking the edema that drives ICP
+    osm = p.blood.sodium_load_meq * 2.0 + p.fluids.mannitol_osm
+    if osm > 0.0:
+        ed = it["edema"]
+        red = ed.get("osmo_reduction_per_osm", 0.0015) * osm
+        cap = ed.get("osmo_reduction_max", 0.45)
+        if red > cap:
+            red = cap
+        f_osm = 1.0 - red
+        e0 *= f_osm
+        e1 *= f_osm
+        e2 *= f_osm
     n.edema_ml[0] = e0
     n.edema_ml[1] = e1
     n.edema_ml[2] = e2
