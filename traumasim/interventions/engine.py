@@ -56,6 +56,20 @@ def active_tourniquet(p, limb: str):
     return None
 
 
+def bleeds_for(p, target: str) -> list:
+    """Active, compressible external/soft-tissue bleeds matching a region, limb or wound id."""
+    out = []
+    wid = -1
+    if target.lstrip("-").isdigit():
+        wid = int(target)
+    for b in p.bleeds:
+        if not b.active or b.compressibility == "no":
+            continue
+        if b.limb == target or b.region == target or (wid >= 0 and b.wound_id == wid):
+            out.append(b)
+    return out
+
+
 def _check_pre(p, w, pre: str, target: str) -> bool:
     if pre == "vascular_access":
         return has_access(p)
@@ -129,6 +143,8 @@ def _success(p, w, dev: Device, d: dict) -> bool:
         pr -= sm["shock_penalty"] * (90.0 - p.cv.sbp) / 50.0
     if "cold_penalty" in sm and p.thermal.blood_c < 35.0:
         pr -= sm["cold_penalty"]
+    if "airway_difficulty_penalty" in sm:
+        pr -= sm["airway_difficulty_penalty"] * p.traits.airway_difficulty
     forced = dev.params.get("force_success", -1.0)
     if forced >= 0.0:
         return forced > 0.5
@@ -265,15 +281,161 @@ def apply_effect(p, w, dev: Device, e: dict, ok: bool, sm: dict) -> None:
         p.clothing.append(cov)
         dev.outcome = "applied " + cov.id
         return
+    if k == "wound_packing":
+        bs = bleeds_for(p, dev.target)
+        hemo = dev.sparams.get("packing", "plain") == "hemostatic"
+        for b in bs:
+            b.packing = 1.0
+            if hemo:
+                b.hemostatic_agent = 1.0
+        dev.outcome = "%s packed (%d site%s)" % (
+            "hemostatic" if hemo else "plain", len(bs), "" if len(bs) == 1 else "s")
+        if not bs:
+            dev.outcome = "no compressible bleeding at " + dev.target
+        return
+    if k == "bleed_pressure":
+        # continuous: re-applied every step by apply_persistent while the device is active
+        dev.params["pressure"] = e.get("pressure", 1.0)
+        dev.outcome = e.get("label", "pressure applied")
+        return
+    if k == "pelvic_binder":
+        p.flags["pelvic_binder"] = 1.0
+        for b in bleeds_for(p, "pelvic"):
+            b.applied_pressure = max(b.applied_pressure, 0.6)
+        dev.outcome = "pelvic binder applied"
+        return
+    if k == "airway_maneuver":
+        # held open continuously by apply_persistent; store the level the device achieves
+        dev.params["open"] = e.get("open", 1.0)
+        dev.outcome = e.get("label", "airway opened")
+        return
+    if k == "airway_adjunct":
+        r = p.resp
+        kind = e.get("adjunct", "opa")
+        dev.params["open"] = e.get("open", 1.0)
+        r.adjunct = kind
+        # an oral airway in a patient with an intact gag reflex provokes gagging and vomiting
+        if kind == "opa" and r.reflexes > e.get("gag_reflex_thresh", 0.5):
+            r.obs_vomit = min(1.0, r.obs_vomit + e.get("gag_vomit_obs", 0.5))
+            r.adjunct = ""
+            dev.status = ActionStatus.FAILED
+            dev.outcome = "gagged on oral airway (reflexes intact)"
+            from traumasim.core.apply import log_event
+            from traumasim.core.enums import Severity
+            log_event(w, p.id, "treat", Severity.NOTICE, "gagged and vomited on oral airway")
+            return
+        dev.outcome = kind.upper() + " placed"
+        return
+    if k == "airway_protect":
+        r = p.resp
+        adj = e.get("adjunct", "ett")
+        surgical = bool(e.get("surgical", False))
+        if ok or surgical:
+            r.protected = True
+            r.adjunct = adj
+            r.tube_ok = True
+            r.airway_maneuver = 1.0
+            dev.outcome = {"ett": "intubated", "sga": "supraglottic airway in", "cric": "surgical airway"}.get(adj, "airway secured")
+        else:
+            # failed intubation attempt: tube in the esophagus, no ventilation
+            r.protected = True
+            r.adjunct = adj
+            r.tube_ok = False
+            dev.outcome = "misplaced tube (no ventilation)"
+        return
+    if k == "suction":
+        r = p.resp
+        r.obs_blood = 0.0
+        r.obs_vomit = 0.0
+        dev.outcome = "airway suctioned"
+        return
+    if k == "airway_remove":
+        r = p.resp
+        r.protected = False
+        r.adjunct = ""
+        r.airway_maneuver = 0.0
+        return
+    if k == "set_pose":
+        from traumasim.core.enums import Pose
+        p.pose = getattr(Pose, e.get("pose", "RECOVERY").upper(), p.pose)
+        dev.outcome = "repositioned (%s)" % e.get("pose", "recovery")
+        return
     if k == "pleural_vent":
         side = 1 if dev.sparams.get("side", "left") == "right" else 0
         pl = p.resp.pleura[side]
         pl.vent = True
-        dev.outcome = "needle decompression %s" % dev.sparams.get("side", "left")
+        dev.outcome = e.get("label", "needle decompression %s" % dev.sparams.get("side", "left"))
+        return
+    if k == "chest_seal":
+        side = 1 if dev.sparams.get("side", "left") == "right" else 0
+        pl = p.resp.pleura[side]
+        vented = dev.sparams.get("type", "vented") == "vented"
+        pl.seal = 1 if vented else 2
+        pl.vent = vented
+        dev.outcome = ("vented" if vented else "non-vented") + " chest seal %s" % dev.sparams.get("side", "left")
+        return
+    if k == "chest_tube":
+        side = 1 if dev.sparams.get("side", "left") == "right" else 0
+        pl = p.resp.pleura[side]
+        pl.drain = 1
+        pl.seal = 1
+        pl.vent = True
+        dev.outcome = "chest tube %s" % dev.sparams.get("side", "left")
+        return
+    if k == "oxygen":
+        r = p.resp
+        devs = w.data.t("physiology/respiration")["o2_devices"]
+        name = dev.sparams.get("device", "non_rebreather")
+        r.fio2 = devs.get(name, 0.85)
+        r.o2_device = name
+        dev.outcome = name.replace("_", " ") + " (FiO2 %.0f%%)" % (r.fio2 * 100.0)
+        return
+    if k == "oxygen_off":
+        p.resp.fio2 = 0.21
+        p.resp.o2_device = ""
+        return
+    if k == "bvm":
+        r = p.resp
+        r.bvm_rate = dev.params.get("rate", e.get("rate", 12.0))
+        r.bvm_vt = dev.params.get("vt", e.get("vt", 500.0))
+        dev.outcome = "BVM %.0f/min x %.0f mL" % (r.bvm_rate, r.bvm_vt)
+        return
+    if k == "bvm_off":
+        p.resp.bvm_rate = 0.0
         return
     if k == "pleural_unvent":
         side = 1 if dev.sparams.get("side", "left") == "right" else 0
         p.resp.pleura[side].vent = False
+        return
+    if k == "cpr":
+        # quality set continuously by apply_persistent from the rate/depth parameters
+        dev.params.setdefault("rate", e.get("rate", 110.0))
+        dev.params.setdefault("depth_cm", e.get("depth_cm", 5.0))
+        dev.outcome = "CPR in progress"
+        return
+    if k == "defibrillate":
+        from traumasim.physio.rhythm import set_rhythm
+        from traumasim.physio import blood as _blood
+        from traumasim.core.enums import Rhythm
+        cv = p.cv
+        cv.shocks += 1
+        shockable = cv.rhythm in (Rhythm.VF, Rhythm.VT_PULSELESS)
+        if not shockable:
+            dev.outcome = "no shockable rhythm (no shock advised)"
+            return
+        if ok and cv.myocardial_injury < e.get("max_injury", 0.8) and _blood.volume(p) > e.get("min_volume_ml", 2000.0):
+            set_rhythm(p, w, Rhythm.SINUS, "defibrillation: ROSC")
+            dev.outcome = "shock delivered, ROSC"
+        else:
+            set_rhythm(p, w, Rhythm.ASYSTOLE if ok else cv.rhythm, "post-shock" if ok else "refractory to shock")
+            dev.outcome = "shock delivered, no ROSC"
+        return
+    if k == "pericardiocentesis":
+        cv = p.cv
+        v = cv.space.get("pericardial", 0.0)
+        drained = v * e.get("drain_frac", 0.85)
+        cv.space["pericardial"] = v - drained
+        dev.outcome = "pericardiocentesis drained %.0f mL" % drained
         return
     if k == "reperfusion":
         ci = w.data.circ
@@ -287,8 +449,60 @@ def apply_effect(p, w, dev: Device, e: dict, ok: bool, sm: dict) -> None:
 
 
 def apply_persistent(p, w) -> None:
-    """Continuous effects of active devices: tourniquet cuff pressure and position."""
+    """Continuous effects of active devices: direct pressure/dressings on bleeds and
+    tourniquet cuff pressure and position."""
     cv = p.cv
+    # direct pressure and pressure dressings: re-asserted every step so they track new
+    # bleeds and lift cleanly on removal. Packing and hemostatic agent persist on the site.
+    if p.bleeds:
+        for b in p.bleeds:
+            b.applied_pressure = 0.0
+        for dev in p.devices:
+            if dev.status != ActionStatus.ACTIVE:
+                continue
+            if dev.kind in ("direct_pressure", "pressure_dressing", "junctional_tourniquet"):
+                pr = dev.params.get("pressure", 1.0)
+                for b in bleeds_for(p, dev.target):
+                    if pr > b.applied_pressure:
+                        b.applied_pressure = pr
+            elif dev.kind == "pelvic_binder":
+                for b in bleeds_for(p, "pelvic"):
+                    if b.applied_pressure < 0.6:
+                        b.applied_pressure = 0.6
+    # manual airway maneuvers and basic adjuncts hold the tongue airway open while in place
+    r = p.resp
+    if not r.protected:
+        open_max = 0.0
+        for dev in p.devices:
+            if dev.status == ActionStatus.ACTIVE and dev.kind in (
+                    "head_tilt_chin_lift", "jaw_thrust", "opa", "npa"):
+                o = dev.params.get("open", 1.0)
+                if o > open_max:
+                    open_max = o
+        r.airway_maneuver = open_max
+    # chest compressions: quality from how close rate and depth are to the targets
+    cpr_dev = None
+    for dev in p.devices:
+        if dev.kind == "cpr" and dev.status == ActionStatus.ACTIVE:
+            cpr_dev = dev
+            break
+    if cpr_dev is not None:
+        cprp = w.data.t("circulation/cardio")["cpr"]
+        rate = cpr_dev.params.get("rate", cprp["rate_ref"])
+        depth = cpr_dev.params.get("depth_cm", cprp["depth_ref_cm"])
+        rf = 1.0 - abs(rate - cprp["rate_ref"]) / cprp["rate_ref"]
+        df = depth / cprp["depth_ref_cm"]
+        if df > 1.0:
+            df = 1.0
+        q = rf * df
+        if q < 0.0:
+            q = 0.0
+        if q > 1.0:
+            q = 1.0
+        cv.cpr_active = True
+        cv.cpr_quality = q
+    else:
+        cv.cpr_active = False
     if not cv.cuff_p:
         return
     ci = w.data.circ

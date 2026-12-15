@@ -336,6 +336,526 @@
      "kind": "pleural_unvent"
     }
    ]
+  },
+  "direct_pressure": {
+   "name": "direct pressure",
+   "category": "hemorrhage",
+   "target": "region",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    10
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "bleed_pressure",
+     "pressure": 1.0,
+     "label": "direct manual pressure"
+    }
+   ],
+   "removal_effects": []
+  },
+  "wound_packing": {
+   "name": "wound packing",
+   "category": "hemorrhage",
+   "target": "region",
+   "preconditions": [],
+   "duration_s": [
+    25,
+    45
+   ],
+   "options": {
+    "packing": [
+     "plain",
+     "hemostatic"
+    ]
+   },
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "wound_packing"
+    },
+    {
+     "kind": "bleed_pressure",
+     "pressure": 1.0,
+     "label": "packed and held"
+    }
+   ],
+   "removal_effects": []
+  },
+  "pressure_dressing": {
+   "name": "pressure dressing",
+   "category": "hemorrhage",
+   "target": "region",
+   "preconditions": [],
+   "duration_s": [
+    20,
+    40
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "bleed_pressure",
+     "pressure": 0.7,
+     "label": "pressure dressing on"
+    }
+   ],
+   "removal_effects": []
+  },
+  "junctional_tourniquet": {
+   "name": "junctional tourniquet",
+   "category": "hemorrhage",
+   "target": "region",
+   "preconditions": [],
+   "duration_s": [
+    60,
+    120
+   ],
+   "success_model": {
+    "kind": "p",
+    "p": 0.85,
+    "shock_penalty": 0.1
+   },
+   "effects": [
+    {
+     "kind": "bleed_pressure",
+     "pressure": 1.0,
+     "label": "junctional tourniquet seated"
+    }
+   ],
+   "removal_effects": []
+  },
+  "pelvic_binder": {
+   "name": "pelvic binder",
+   "category": "hemorrhage",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    30,
+    60
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "pelvic_binder"
+    }
+   ],
+   "removal_effects": []
+  },
+  "head_tilt_chin_lift": {
+   "name": "head-tilt/chin-lift",
+   "category": "airway",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    3,
+    8
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "airway_maneuver",
+     "open": 0.9,
+     "label": "head-tilt/chin-lift"
+    }
+   ],
+   "removal_effects": []
+  },
+  "jaw_thrust": {
+   "name": "jaw thrust",
+   "category": "airway",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    3,
+    8
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "airway_maneuver",
+     "open": 1.0,
+     "label": "jaw thrust"
+    }
+   ],
+   "removal_effects": []
+  },
+  "recovery_position": {
+   "name": "recovery position",
+   "category": "airway",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    12
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "set_pose",
+     "pose": "recovery"
+    }
+   ],
+   "removal_effects": []
+  },
+  "suction": {
+   "name": "suction",
+   "category": "airway",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    15
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "suction"
+    }
+   ],
+   "removal_effects": []
+  },
+  "opa": {
+   "name": "oropharyngeal airway",
+   "category": "airway",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    12
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "airway_adjunct",
+     "adjunct": "opa",
+     "open": 0.95,
+     "gag_reflex_thresh": 0.5,
+     "gag_vomit_obs": 0.5
+    }
+   ],
+   "removal_effects": []
+  },
+  "npa": {
+   "name": "nasopharyngeal airway",
+   "category": "airway",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    8,
+    18
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "airway_adjunct",
+     "adjunct": "npa",
+     "open": 0.85
+    }
+   ],
+   "removal_effects": []
+  },
+  "supraglottic_airway": {
+   "name": "supraglottic airway",
+   "category": "airway",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    20,
+    40
+   ],
+   "success_model": {
+    "kind": "p",
+    "p": 0.92,
+    "shock_penalty": 0.05
+   },
+   "effects": [
+    {
+     "kind": "airway_protect",
+     "adjunct": "sga"
+    }
+   ],
+   "removal_effects": [
+    {
+     "kind": "airway_remove"
+    }
+   ]
+  },
+  "intubation": {
+   "name": "endotracheal intubation",
+   "category": "airway",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    30,
+    70
+   ],
+   "success_model": {
+    "kind": "p",
+    "p": 0.9,
+    "airway_difficulty_penalty": 0.6,
+    "shock_penalty": 0.1
+   },
+   "effects": [
+    {
+     "kind": "airway_protect",
+     "adjunct": "ett"
+    }
+   ],
+   "removal_effects": [
+    {
+     "kind": "airway_remove"
+    }
+   ]
+  },
+  "cricothyrotomy": {
+   "name": "surgical cricothyrotomy",
+   "category": "airway",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    60,
+    120
+   ],
+   "success_model": {
+    "kind": "p",
+    "p": 0.88
+   },
+   "effects": [
+    {
+     "kind": "airway_protect",
+     "adjunct": "cric",
+     "surgical": true
+    }
+   ],
+   "removal_effects": [
+    {
+     "kind": "airway_remove"
+    }
+   ]
+  },
+  "chest_seal": {
+   "name": "chest seal",
+   "category": "breathing",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    10,
+    20
+   ],
+   "options": {
+    "side": [
+     "left",
+     "right"
+    ],
+    "type": [
+     "vented",
+     "non_vented"
+    ]
+   },
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "chest_seal"
+    }
+   ],
+   "removal_effects": []
+  },
+  "finger_thoracostomy": {
+   "name": "finger thoracostomy",
+   "category": "breathing",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    20,
+    40
+   ],
+   "options": {
+    "side": [
+     "left",
+     "right"
+    ]
+   },
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "pleural_vent",
+     "label": "finger thoracostomy"
+    }
+   ],
+   "removal_effects": []
+  },
+  "chest_tube": {
+   "name": "chest tube",
+   "category": "breathing",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    60,
+    150
+   ],
+   "options": {
+    "side": [
+     "left",
+     "right"
+    ]
+   },
+   "success_model": {
+    "kind": "p",
+    "p": 0.9,
+    "shock_penalty": 0.05
+   },
+   "effects": [
+    {
+     "kind": "chest_tube"
+    }
+   ],
+   "removal_effects": []
+  },
+  "oxygen": {
+   "name": "oxygen",
+   "category": "breathing",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    3,
+    8
+   ],
+   "options": {
+    "device": [
+     "nasal_cannula",
+     "face_mask",
+     "non_rebreather"
+    ]
+   },
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "oxygen"
+    }
+   ],
+   "removal_effects": [
+    {
+     "kind": "oxygen_off"
+    }
+   ]
+  },
+  "bvm": {
+   "name": "bag-valve-mask ventilation",
+   "category": "breathing",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    3,
+    8
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "bvm",
+     "rate": 12.0,
+     "vt": 500.0
+    }
+   ],
+   "removal_effects": [
+    {
+     "kind": "bvm_off"
+    }
+   ]
+  },
+  "cpr": {
+   "name": "CPR",
+   "category": "arrest",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    2,
+    4
+   ],
+   "success_model": {
+    "kind": "always"
+   },
+   "effects": [
+    {
+     "kind": "cpr",
+     "rate": 110.0,
+     "depth_cm": 5.0
+    }
+   ],
+   "removal_effects": []
+  },
+  "defibrillation": {
+   "name": "defibrillation",
+   "category": "arrest",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    5,
+    10
+   ],
+   "success_model": {
+    "kind": "p",
+    "p": 0.6
+   },
+   "effects": [
+    {
+     "kind": "defibrillate",
+     "max_injury": 0.8,
+     "min_volume_ml": 2000.0
+    }
+   ],
+   "removal_effects": []
+  },
+  "pericardiocentesis": {
+   "name": "pericardiocentesis",
+   "category": "circulation",
+   "target": "patient",
+   "preconditions": [],
+   "duration_s": [
+    40,
+    90
+   ],
+   "success_model": {
+    "kind": "p",
+    "p": 0.8,
+    "shock_penalty": 0.05
+   },
+   "effects": [
+    {
+     "kind": "pericardiocentesis",
+     "drain_frac": 0.85
+    }
+   ],
+   "removal_effects": []
   }
  }
 }
