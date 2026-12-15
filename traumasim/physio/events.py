@@ -35,9 +35,16 @@ def _value(p, var: str) -> float:
     return 0.0
 
 
+# event var -> explainer variable (spec 14.5: crossings store the causal chain)
+_EXPLAIN_VAR = {
+    "map": "map", "sbp": "map", "spo2": "spo2", "blood_loss_frac": "bleed_rate",
+}
+
+
 def step(p, w) -> None:
     tab = w.data.t("thresholds/events")["events"]
     from traumasim.core.apply import log_event
+    from traumasim.core.explain import chain, top_terms
     for e in tab:
         key = "ev_" + e["id"]
         v = _value(p, e["var"])
@@ -52,6 +59,12 @@ def step(p, w) -> None:
             clear = v < thr - hyst
         if not on and trig:
             p.prev[key] = 1.0
-            log_event(w, p.id, e["id"], int(e.get("severity", Severity.WARNING)), e["text"] % v)
+            ev = log_event(w, p.id, e["id"], int(e.get("severity", Severity.WARNING)), e["text"] % v)
+            ev.var = e["var"]
+            ev.new = v
+            xv = _EXPLAIN_VAR.get(e["var"], "")
+            if xv and p.explain.enabled and xv in p.explain.entries:
+                ev.chain = chain(p.explain, xv, 4)
+                ev.refs = [t.ref for t in top_terms(p.explain, xv, 3) if t.ref]
         elif on and clear:
             p.prev[key] = 0.0

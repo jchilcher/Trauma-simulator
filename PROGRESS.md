@@ -195,3 +195,52 @@ R3-R19 remain green.
 
 Tests: full suite 109 passed (was 74 at end of M4: +34 intervention/pharmacology/handling
 tests). No stubs; every kit item and drug moves real state.
+
+## M6 — signs layer, waveforms, captions, causal explainer, REPL
+
+Signs layer (traumasim/signs/present.py + labels.py): present() builds the versioned
+PresentationFrame as a pure, RNG-free projection of state at mini/full/inspector detail —
+vitals + START-style triage colour, GCS/AVPU/consciousness, pupils and per-eye detail,
+per-limb motor response/power/testability with a decorticate/decerebrate/flaccid posture
+summary, tremor channels (shiver, adrenergic, myoclonus, seizure jerk), breathing per side,
+per-region skin appearance (colour/temp/moisture words + channels), active bleeding, wounds,
+devices, face, behavior, audio layers, captions, findings; inspector adds internal labs.
+
+Waveform synthesis (traumasim/signs/waveforms.py): closed-form McSharry sum-of-Gaussians ECG
+parameterised by rhythm (sinus/AF/VT/VF/PEA/asystole), HR, hyperkalaemia (peaked T, wide QRS)
+and hypothermia (Osborn J wave); arterial pressure (systolic upstroke, dicrotic notch,
+diastolic runoff, respiratory variation), photoplethysmograph (0..1) and capnogram (phase
+I-III), all as phase-accumulator chunks for 125 Hz streaming, flat/chaotic correctly in
+arrest.
+
+Speech captions (traumasim/signs/captions.py + data/signs/speech_templates.json): keyed by
+GCS verbal level and the dominant content flag (doom, dyspnea, pain+location, numbness,
+nausea, cold, thirst, vision), deterministic time-rotated selection, with dyspnea shortening,
+a gurgle suffix for airway fluid, and silence when intubated or apnoeic.
+
+Causal explainer (traumasim/physio/explainrec.py + core/explain.py): once per slow step for
+focused patients in explain mode, records headline variables (MAP<-CO<-SV, CPP<-MAP/ICP,
+ICP<-mass sources, hemisphere function<-perfusion<-CPP, GCS M, SpO2<-SaO2<-PaO2, bleed rate)
+with each term's value as its signed contribution to the deviation, so explain() walks the
+cause (a low CPP points to the raised ICP and its hematoma). Threshold-crossing events now
+attach the causal chain and leaf refs.
+
+Assessment (traumasim/signs/assess.py, data/signs/assess.json; deferred from M5): the assess
+command examines a patient (vitals, pulses by site, capillary refill, GCS, penlight, breath
+sounds, palpation, oculocephalic, log-roll); noxious exams impart handling. REPL
+(traumasim/io/repl.py) gains injure (all mechanisms, positional + key=value), treat, give,
+assess, move, env, explain, run-until, and a bounded ASCII-sparkline watch; World.apply_due()
+lets an interactive command take effect before the next is entered.
+
+Tests (tests/test_signs.py 14, tests/test_repl.py +1 full playthrough): frame schema at each
+detail level, triage escalation and bleeding on hemorrhage, waveform finiteness/bounds/arrest,
+dyspnea caption and intubated silence, every assess kind, palpation handling, and the explainer
+chain routing CPP->ICP->hematoma and a multi-level GCS M chain.
+
+M6 gate (text-only game playable end to end; frame schema tests): met — the REPL plays a full
+injure/assess/treat/give/move/watch/explain/run-until session end to end, and the frame schema
+tests pass.
+
+Tests: full suite 124 passed (was 109 at end of M5: +14 signs/waveform/caption/explain/assess
+tests, +1 REPL full playthrough). No stubs; the explainer, captions, assessment and waveforms
+all read real state.

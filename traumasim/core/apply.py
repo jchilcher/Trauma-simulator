@@ -122,6 +122,22 @@ def apply_command(w, cmd: Command) -> int:
         handling.move(p, w, move_type)
         w.touched_t[p.id] = w.t
         return OK
+    if t == "assess":
+        p = w.patients.get(cmd.patient_id)
+        if p is None:
+            return ERR_UNKNOWN_PATIENT
+        from traumasim.signs import assess as assess_mod
+        kind = str(prm.get("kind", prm.get("type", "vitals")))
+        lines, hand, is_move = assess_mod.observe(p, w, kind, prm)
+        if is_move:
+            from traumasim.physio import handling
+            handling.move(p, w, "log_roll")
+        elif hand > 0.0 and p.handling < hand:
+            p.handling = hand
+        for line in lines:
+            log_event(w, p.id, "assess", Severity.INFO, line)
+        w.touched_t[p.id] = w.t
+        return OK
     return OK
 
 

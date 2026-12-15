@@ -154,3 +154,7 @@ the range is noted. Nothing here is medical guidance.
 ## Patient handling (data/physiology/handling.json, M5)
 - Connor D, et al., 2013. Pre-hospital spinal immobilisation: handling of patients with suspected unstable spinal injury. (handling without motion restriction can worsen an unstable cord injury)
 - Southard PA, 2009. Field care of musculoskeletal injuries: immobilisation reduces further displacement and re-bleeding of unstable fractures. Handling intensities are game-tuned, not clinical measurements.
+
+## ECG waveform morphology (traumasim/signs/waveforms.py, M6)
+- McSharry PE, Clifford GD, Tarassenko L, Smith LA, 2003. A dynamical model for generating synthetic electrocardiogram signals. *IEEE Trans Biomed Eng* 50:289-294. (sum-of-Gaussians PQRST morphology; here evaluated in closed form)
+- Sgarbossa EB, et al. / general electrocardiography references for the morphology changes modelled: peaked T waves and QRS widening with hyperkalaemia, and the Osborn (J) wave of hypothermia. Waveforms are illustrative, not diagnostic.
