@@ -244,3 +244,54 @@ tests pass.
 Tests: full suite 124 passed (was 109 at end of M5: +14 signs/waveform/caption/explain/assess
 tests, +1 REPL full playthrough). No stubs; the explainer, captions, assessment and waveforms
 all read real state.
+
+## M7 — web shell: Pyodide worker, UI panels, PWA
+
+Scope: a touch-first PWA that runs the full Python engine in the browser under Pyodide, with no
+build step for the app (plain ES modules + import map). The only generated artifact is the Python
+package zip.
+
+Python facade (traumasim/io/web.py, L3): one `Session` class is the single boundary the worker
+drives — JSON-in/JSON-out for commands, frames, roster, events, explain, catalog and persistence,
+plus `float`-list waveform chunks. All loop and physiology logic stays in Python; the browser only
+paces wall-clock time and relays input. `protocol_version` is shared with docs/protocol.md and
+web/js/config.js and checked at boot. A data-driven `catalog()` feeds every UI menu (templates,
+drugs, interventions, projectiles, blades, regions, mechanisms, assess kinds, routes) so the front
+end never hardcodes content.
+
+Build (tools/build_web.py, pure Python): zips traumasim/ + data/ + schemas/ into
+web/py/traumasim.zip deterministically (sorted entries, fixed timestamps); the worker unpacks it
+onto the Pyodide FS so the in-browser engine is byte-identical to the source tree.
+
+Runtime: Pyodide 0.27.8 (Python 3.12.7) is vendored in web/vendor/pyodide/ (the environment has no
+CDN access, and local hosting is what makes the PWA work offline). The core imports only the
+standard library, so boot needs no micropip/numpy.
+
+Worker (web/js/worker.js, module Web Worker): loads Pyodide from the vendored path, unpacks the
+zip, builds the Session, and runs a wall-clock-paced loop emitting ready/clock/roster/frame/
+waveforms/events/explain_result/run_result/perf/error. Waveforms are transferable Float32Arrays;
+the arterial trace is sent only for pulsatile (T0) patients, and the live trace is suppressed above
+2x. The sim starts paused in both the worker and the Python clock so the UI's initial state agrees.
+
+UI (web/js/{app,bus,monitor,panels,tools,timebar}.js, web/index.html, web/css/app.css): monitor
+strip (numerics + scrolling multi-trace ECG/art/pleth/capno canvas, tap to expand); bottom-sheet
+tabs Tools (spawn/injure/treat/give/assess/handle), Roster (triage cards, tap to focus), Log
+(severity filter, tap a causal line for its explanation chain), Inspector (vitals, bleeding,
+wounds, devices, internal labs), Trends (recent per-variable history), Environment; time bar with
+pause, speed chips (0.25–60), run-until and sim clock. Phone-portrait by default; landscape switches
+to 3D-left/panels-right. The 3D view is a placeholder (full scene is M8); injure/treat targeting
+uses a region menu until raycast lands with the 3D body.
+
+PWA: manifest.webmanifest + icons; sw.js precaches the shell, the package zip and the Pyodide
+runtime for full offline use after first load.
+
+Tests: tests/test_web.py (10) — protocol/info, command round-trip and roster, frame detail levels,
+event cursor, data-driven catalog, waveform bounds/continuity, run-until, explain chain, facade ==
+direct-World equivalence, and same-seed determinism. tests/web/smoke.cjs — a headless-Chromium
+(Playwright) smoke test that boots the app, loads the catalog, spawns, injures, confirms frames
+flow and the clock advances, and fails on any console/page error; docs/web.md carries a manual
+checklist as the fallback when Node/Chromium are unavailable.
+
+M7 gate (loads on phone and desktop; smoke test): met — tests/web/smoke.cjs passes end to end
+(booted, catalog, spawn, injure, frames flowing, clock advancing, events logged) with no console
+errors, and the full Python suite stays green.

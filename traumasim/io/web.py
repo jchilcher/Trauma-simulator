@@ -1,0 +1,228 @@
+"""Web-front-end facade (spec 17.2): the single Python boundary the Pyodide worker drives.
+
+A ``Session`` wraps one :class:`~traumasim.core.world.World` and exposes JSON-in / JSON-out
+methods plus raw ``float`` lists for waveforms. The worker (``web/js/worker.js``) turns the
+control messages into the posted protocol and the waveform lists into transferable
+``Float32Array`` chunks. Keeping the loop logic here (not in JS) preserves determinism: the
+browser contributes only wall-clock pacing and user input.
+
+This is L3 (I/O / presentation glue). It may use JSON and hold per-session display state
+(event cursor, waveform phase); it adds no physiology. The protocol version is the contract
+shared with iteration 2 (WebSocket) and iteration 3 — bump it only with ``docs/protocol.md``.
+"""
+from __future__ import annotations
+
+import json
+
+from traumasim.api import new_world, restore_world, cmd
+from traumasim.core.explain import chain as explain_chain
+from traumasim.core.enums import Tier
+from traumasim.io.datastore import load_data
+from traumasim.io.scenario import resolve
+from traumasim.signs import waveforms as wf
+
+PROTOCOL_VERSION = 1
+
+# scalar overrides a client may set on the Config at construction (whitelist; everything else
+# is ignored so a page cannot reach arbitrary attributes)
+_CONFIG_KEYS = (
+    "t0_enabled", "explain", "history", "history_all", "max_focus", "default_focus",
+    "snapshots", "snapshot_interval_s", "temp_unit", "headless",
+)
+
+_WAVE_FNS = {
+    "ecg": wf.ecg_chunk,
+    "art": wf.art_chunk,
+    "pleth": wf.pleth_chunk,
+    "capno": wf.capno_chunk,
+}
+
+
+class Session:
+    def __init__(self, seed: int = 1, config_json: str = "") -> None:
+        self._data = load_data()
+        cfg = {}
+        if config_json:
+            raw = json.loads(config_json)
+            for k in _CONFIG_KEYS:
+                if k in raw:
+                    cfg[k] = raw[k]
+        self.world = new_world(seed, data=self._data, **cfg)
+        self.seed = seed
+        self._event_seq = 0
+        self._phase: dict = {}
+
+    # ------------------------------------------------------------------ meta
+    def protocol_version(self) -> int:
+        return PROTOCOL_VERSION
+
+    def info(self) -> str:
+        return json.dumps({
+            "protocol_version": PROTOCOL_VERSION,
+            "seed": self.seed,
+            "master_dt": self.world.clock.master_dt,
+            "t": self.world.t,
+        })
+
+    def catalog(self) -> str:
+        """Menu contents for the UI tools, taken from the loaded data so they never drift."""
+        t = self._data.tables
+        drugs = sorted(set(t["drugs/pkpd"]["drugs"]) | set(t["drugs/direct"]["drugs"]))
+        iv = t["interventions/kit"]["interventions"]
+        interventions = list(iv) if isinstance(iv, dict) else [x.get("id") for x in iv]
+        return json.dumps({
+            "templates": list(t["patients/templates"]["templates"]),
+            "drugs": drugs,
+            "interventions": interventions,
+            "projectiles": list(t["injury/projectiles"]["projectiles"]),
+            "blades": list(t["injury/projectiles"]["blades"]),
+            "regions": list(t["anatomy/aim_points"]["points"]),
+            "mechanisms": ["gsw", "stab", "blast", "fall", "impact", "burn"],
+            "assess_kinds": [
+                "vitals", "pulses", "cap_refill", "gcs", "penlight",
+                "breath_sounds", "palpation", "oculocephalic", "log_roll",
+            ],
+            "routes": ["iv", "io", "im", "ivp"],
+        })
+
+    # --------------------------------------------------------------- commands
+    def submit(self, cmd_json: str) -> str:
+        """Submit one UI command (spec 15.1 JSON) and apply any that are due now."""
+        c = json.loads(cmd_json)
+        command = cmd(
+            str(c.get("type", "")),
+            int(c.get("patient_id", -1)),
+            float(c.get("t", -1.0)),
+            dict(c.get("params") or {}),
+        )
+        r = self.world.submit(command)
+        if r.status == 0:
+            self.world.apply_due()
+        return json.dumps({"status": r.status, "message": r.message, "data": r.data})
+
+    # ------------------------------------------------------------------- time
+    def advance(self, dt: float) -> None:
+        self.world.advance(float(dt))
+
+    def set_speed(self, x: float) -> None:
+        self.world.clock.speed = float(x)
+
+    def set_paused(self, flag: bool) -> None:
+        self.world.clock.paused = bool(flag)
+
+    def clock(self) -> str:
+        c = self.world.clock
+        return json.dumps({
+            "t": self.world.t,
+            "speed": c.speed,
+            "paused": c.paused,
+            "effective_speed": c.effective_speed,
+        })
+
+    def run_until(self, pid: int, var: str, op: str, value: float, max_s: float = 21600.0) -> str:
+        """Advance in 1 s sim steps until ``var op value`` holds for ``pid`` or ``max_s`` elapses.
+
+        Determinism is identical to the REPL ``run until`` command; the worker calls this instead
+        of looping in JS so the stepping granularity is fixed in one place.
+        """
+        p = self.world.patients.get(int(pid))
+        if p is None:
+            return json.dumps({"reached": False, "reason": "no_patient", "t": self.world.t})
+        t_cap = self.world.t + float(max_s)
+        reached = False
+        while self.world.t < t_cap:
+            self.world.advance(1.0)
+            if _cmp(resolve(self.world, p, var), op, float(value)):
+                reached = True
+                break
+        return json.dumps({
+            "reached": reached, "t": self.world.t, "var": var,
+            "value": resolve(self.world, p, var),
+        })
+
+    # ----------------------------------------------------------------- frames
+    def roster(self) -> str:
+        out = []
+        for pid in self.world.order:
+            out.append(self.world.frame(pid, "mini"))
+        return json.dumps(out)
+
+    def frame(self, pid: int, detail: str = "full") -> str:
+        return json.dumps(self.world.frame(int(pid), detail))
+
+    # ----------------------------------------------------------------- events
+    def events(self) -> str:
+        evs = self.world.event_log.since(self._event_seq)
+        out = []
+        for e in evs:
+            self._event_seq = e.seq
+            out.append({
+                "seq": e.seq, "t": e.t, "patient_id": e.patient_id, "kind": e.kind,
+                "severity": e.severity, "text": e.text, "var": e.var, "new": e.new,
+                "chain": list(e.chain), "refs": list(e.refs),
+            })
+        return json.dumps(out)
+
+    def explain(self, pid: int, var: str, depth: int = 4) -> str:
+        p = self.world.patients.get(int(pid))
+        if p is None:
+            return json.dumps({"var": var, "chain": []})
+        ch = explain_chain(p.explain, var, int(depth))
+        if not ch or (len(ch) == 1 and ch[0] == var):
+            return json.dumps({"var": var, "chain": []})
+        return json.dumps({"var": var, "chain": ch})
+
+    # -------------------------------------------------------------- waveforms
+    def waves(self, pid: int, n: int, fs: float) -> dict:
+        """Synthesize ``n`` samples at ``fs`` Hz of each monitor trace for ``pid``.
+
+        Returns a plain dict of ``kind -> list[float]``. Phase is tracked per (patient, kind)
+        so successive chunks join seamlessly; a patient change resets its own phases lazily.
+        The arterial trace is emitted only when the patient is pulsatile (tier T0) or carries an
+        arterial-line device flag, matching the monitor rule (spec 17.6).
+        """
+        pid = int(pid)
+        n = int(n)
+        fs = float(fs)
+        p = self.world.patients.get(pid)
+        if p is None:
+            return {}
+        kinds = ["ecg", "pleth", "capno"]
+        if p.tier == Tier.T0 or ("art_line" in p.flags):
+            kinds.insert(1, "art")
+        out: dict = {}
+        for kind in kinds:
+            key = (pid, kind)
+            phase = self._phase.get(key, 0.0)
+            samples, nxt = _WAVE_FNS[kind](p, self.world, n, fs, phase)
+            self._phase[key] = nxt
+            out[kind] = samples
+        return out
+
+    # ------------------------------------------------------------ persistence
+    def snapshot(self) -> str:
+        return self.world.snapshot()
+
+    def restore(self, blob: str) -> None:
+        self.world = restore_world(blob, data=self._data)
+        self._event_seq = 0
+        self._phase = {}
+
+    def state_hash(self) -> str:
+        return self.world.state_hash()
+
+
+def _cmp(v: float, op: str, ref: float) -> bool:
+    if op == "<":
+        return v < ref
+    if op == ">":
+        return v > ref
+    if op == "<=":
+        return v <= ref
+    if op == ">=":
+        return v >= ref
+    if op == "==":
+        return v == ref
+    if op == "!=":
+        return v != ref
+    return False
