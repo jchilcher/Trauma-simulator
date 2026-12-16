@@ -300,6 +300,10 @@ def update_ventilation(p, w, dt: float) -> None:
     else:
         r.apnea_s = 0.0
     r.pattern = classify_pattern(p, rr, vt, splint)
+    # within-breath phase (0..1), advanced at the current respiratory rate. The breath-resolved
+    # monitor view and the 3D chest excursion read it; it holds during apnea so the chest is still.
+    if rr >= 2.0:
+        r.breath_phase = (r.breath_phase + rr * dt / 60.0) % 1.0
 
 
 def classify_pattern(p, rr: float, vt: float, splint: float) -> int:

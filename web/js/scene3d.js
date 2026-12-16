@@ -79,6 +79,8 @@ export class Scene3D {
     this.volumes = new THREE.Group(); // hematoma / pleural
     this.highlights = new THREE.Group(); // log->3D linking markers
     this.aim = [];
+    this._woundMeshes = [];     // wound marker groups, for the emissive pulse
+    this._breathMeshes = [];    // trunk skin capsules that expand with respiration
     this._springs = {};         // bone -> current euler {x,y,z}
     this._t = 0;
     this._pickCb = null;
@@ -173,6 +175,7 @@ export class Scene3D {
       this.skinMats[region] = this._skinMaterial();
     }
     // skin hull meshes
+    this._breathMeshes = [];
     for (const seg of geo.hull) {
       const bone = this.bones[seg.rig] || this.bones.hips;
       const region = SKIN_REGION[seg.id] || "trunk";
@@ -180,6 +183,10 @@ export class Scene3D {
         const m = this._capsule(sh, this.skinMats[region], originOf[seg.rig] || new THREE.Vector3());
         m.userData = { region: seg.id, skinRegion: region };
         bone.add(m); this.skinMeshes.push(m);
+        // respiration expands the chest (and, less, the abdomen) skin capsules directly, so the
+        // breath is visible without the parent bone carrying the head and arms along with it.
+        if (seg.id === "chest") this._breathMeshes.push({ mesh: m, k: 1.0 });
+        else if (seg.id === "abdomen") this._breathMeshes.push({ mesh: m, k: 0.55 });
       }
     }
     // internals — structures with side "both" are authored for the left side and mirrored to the
@@ -211,6 +218,7 @@ export class Scene3D {
   clearTransient() {
     this._poolTarget = 0; this.pool.scale.setScalar(0.001); this.pool.material.opacity = 0;
     this.woundMarkers.clear(); this.deviceMarkers.clear();
+    this._woundMeshes = [];
     this._spurtSites = [];
     this.clearHighlight();
   }
@@ -391,14 +399,31 @@ export class Scene3D {
 
   _updateWounds(wounds, bleeding) {
     this.woundMarkers.clear();
+    this._woundMeshes = [];
     for (const w of wounds) {
       const p = this._aimPos(w.region);
       if (!p) continue;
-      const col = w.kind && /burn/.test(w.kind) ? 0x2a1510 : 0x7a1414;
-      const mk = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.012, (w.size_mm || 8) / 1000), 10, 8),
-        new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, emissive: 0x200000 }));
-      mk.position.copy(p);
-      this.woundMarkers.add(mk);
+      // seat the marker just proud of the skin, biased toward the default (front) view so it reads
+      const out = p.clone().setY(0).normalize().multiplyScalar(0.03); out.z += 0.02;
+      p.add(out);
+      const burn = !!(w.kind && /burn/.test(w.kind));
+      const rad = Math.max(0.02, Math.min(0.042, (w.size_mm || 10) / 450));
+      const g = new THREE.Group();
+      g.position.copy(p);
+      // dark bruised/charred margin: a flat disc kept facing the camera
+      const halo = new THREE.Mesh(new THREE.CircleGeometry(rad * 2.0, 22),
+        new THREE.MeshBasicMaterial({ color: burn ? 0x120a06 : 0x400707, transparent: true,
+          opacity: 0.8, depthWrite: false }));
+      halo.renderOrder = 8;
+      // bright wound core
+      const core = new THREE.Mesh(new THREE.SphereGeometry(rad, 16, 12),
+        new THREE.MeshStandardMaterial({ color: burn ? 0x251007 : 0xc01818, roughness: 0.42,
+          emissive: burn ? 0x0a0402 : 0x7a0e0e, emissiveIntensity: 1.0 }));
+      core.renderOrder = 9;
+      g.add(halo, core);
+      g.userData = { core, halo, burn };
+      this.woundMarkers.add(g);
+      this._woundMeshes.push(g);
     }
     // arterial spurt from pulsatile external bleeds, synced to cardiac phase
     this._spurtSites = [];
@@ -455,35 +480,49 @@ export class Scene3D {
     // seizure tonic: whole-body stiffening + head version
     if (seiz > 0) { targets.neck = { x: -0.15, y: 0.2, z: 0 }; targets.chest = { x: 0.1, y: 0, z: 0 }; }
 
-    // critically-damped spring toward targets; stiffness from tone (power)
-    const limbs = motor.limbs || {};
+    // critically-damped spring toward posture targets; stiffness from tone
     for (const k in RIG) {
       const sp = this._springs[k]; const tg = targets[k];
       const stiff = 10 - 7 * (posture === "flaccid" ? 0.9 : 0.2);
       for (const ax of ["x", "y", "z"]) sp[ax] += (tg[ax] - sp[ax]) * Math.min(1, stiff * dt);
     }
 
-    // tremor / shiver: per-bone small oscillation
-    const shiver = tremor.shiver || 0, adr = tremor.adrenergic || 0, myo = tremor.myoclonus || 0;
-    const trAmp = 0.03 * shiver + 0.02 * adr + 0.04 * myo;
-    const trw = 2 * Math.PI * (shiver ? 9 : 6);
-    // clonic jerks
+    // Involuntary motion. A resting, warm, un-stressed patient is still — only breathing and the
+    // eyes move. Shiver (thermogenic, coarse ~7 Hz, whole body) and fine adrenergic tremor (distal
+    // limbs, ~11 Hz) are each gated so baseline sympathetic tone produces no visible buzz, and the
+    // root (hips) never oscillates, so the figure does not sway or vibrate as a whole.
+    const shiver = tremor.shiver || 0;
+    const adrT = Math.max(0, (tremor.adrenergic || 0) - 0.3); // only a marked surge is visible
+    const myo = tremor.myoclonus || 0;
+    const shiverAmp = 0.045 * shiver;
+    const adrAmp = 0.016 * adrT;
+    const wShiver = 2 * Math.PI * 7, wAdr = 2 * Math.PI * 11;
+    // clonic seizure jerks: sharp, slow, on the limbs
     const jerk = seiz > 0 ? Math.max(0, Math.sin(2 * Math.PI * seiz * this._t)) ** 3 * 0.5 : 0;
 
     for (const k in this.bones) {
       const sp = this._springs[k];
-      const n = Math.sin(trw * this._t + k.length) * trAmp;
-      const jk = /arm|forearm|hand|thigh|shin|hand/.test(k) ? jerk * (Math.sin(k.length * 2.1) ) : 0;
-      this.bones[k].rotation.set(sp.x + n + jk, sp.y + n * 0.5, sp.z + n);
+      let n = 0;
+      if (k !== "hips") {
+        const distal = /hand|forearm|foot|shin/.test(k);
+        const ph = k.length; // stable per-bone phase offset so bones are not in lockstep
+        if (shiverAmp) n += Math.sin(wShiver * this._t + ph) * shiverAmp * (distal ? 1.0 : 0.45);
+        if (distal && adrAmp) n += Math.sin(wAdr * this._t + ph * 1.7) * adrAmp;
+        if (distal && myo) n += (Math.sin(wAdr * 0.5 * this._t + ph) ** 5) * 0.05 * myo; // sparse jerks
+      }
+      const jk = (jerk && /arm|forearm|hand|thigh|shin|foot/.test(k)) ? jerk * Math.sin(k.length * 2.1) : 0;
+      this.bones[k].rotation.set(sp.x + n + jk, sp.y + n * 0.4, sp.z + n * 0.7);
     }
 
-    // breathing: scale chest + abdomen anterior with phase * excursion
+    // breathing: expand the trunk skin capsules in AP (and a little laterally) so the chest rises
+    // and falls on its own, without the parent bone dragging the head and arms with it.
     const phase = breathing.phase != null ? breathing.phase : 0;
     const exc = (breathing.sides && breathing.sides.length)
       ? (breathing.sides.reduce((a, s) => a + (s.excursion || 0), 0) / breathing.sides.length) : 0.3;
-    const br = 1 + 0.12 * exc * Math.sin(2 * Math.PI * phase);
-    if (this.bones.chest) this.bones.chest.scale.set(1 + 0.04 * exc * Math.sin(2 * Math.PI * phase), 1, br);
-    if (this.bones.spine) this.bones.spine.scale.set(1, 1, 1 + 0.06 * exc * Math.sin(2 * Math.PI * phase));
+    const sb = Math.sin(2 * Math.PI * phase);
+    for (const bm of this._breathMeshes) {
+      bm.mesh.scale.set(1 + 0.05 * exc * bm.k * sb, 1, 1 + 0.10 * exc * bm.k * sb);
+    }
 
     // eyes
     this._animEyes(f);
@@ -493,6 +532,15 @@ export class Scene3D {
 
     // arterial spurt particles
     this._animSpurt(dt, f);
+
+    // wound markers: a slow emissive pulse draws the eye, and the flat halo faces the camera
+    if (this._woundMeshes.length) {
+      const pulse = 0.7 + 0.45 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 1.1 * this._t));
+      for (const g of this._woundMeshes) {
+        g.userData.halo.quaternion.copy(this.camera.quaternion);
+        if (!g.userData.burn) g.userData.core.material.emissiveIntensity = pulse;
+      }
+    }
 
     // highlight rings pulse (log->3D link)
     if (this._hlRings) {
@@ -610,6 +658,7 @@ export class Scene3D {
     if (this.rig) this.scene.remove(this.rig);
     this.bones = {}; this.internals = []; this.skinMeshes = []; this.skinMats = {};
     this.eyeL = this.eyeR = null; this._springs = {};
+    this._woundMeshes = []; this._breathMeshes = [];
     this.woundMarkers.clear(); this.deviceMarkers.clear(); this.volumes.clear();
     this.built = false;
   }
