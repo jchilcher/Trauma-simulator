@@ -184,6 +184,18 @@ def fracture_bone(p, data, sid: str, kind: int, open_fx: bool, injury_id: int, w
         p.resp.lungs[side].rib_fx += 1
     if s.group.startswith("spine") and kind >= Fracture.SIMPLE:
         p.flags["unstable_spine"] = 1.0
+        # A displaced or comminuted vertebra drives bone into the spinal canal and injures the cord
+        # it encases (secondary mechanical cord injury), proportional to how far it has displaced
+        # toward the canal; a comminuted burst adds retropulsed-fragment injury. Without this a
+        # shattered cervical vertebra left the cord nearly intact, so a casualty with a blown-apart
+        # neck kept full limb power and stayed on their feet.
+        cord_sid = "cord_" + s.id[5:] if s.id.startswith("vert_") else ""
+        if cord_sid and cord_sid in p.body.structures:
+            vc = bt["vertebral_cord"]
+            base = vc["comminuted_base"] if kind >= Fracture.COMMINUTED else vc["simple_base"]
+            cd = base + vc["disp_gain"] * min(1.0, s.displacement_mm / vc["canal_mm"])
+            if cd > 0.0:
+                damage_cord(p, cord_sid, min(1.0, cd), injury_id, mech, t)
     if s.group == "skull" and kind >= Fracture.SIMPLE:
         p.flags["skull_fx"] = 1.0
     return "%s %s fracture" % (s.name, ["", "incomplete", "simple", "comminuted"][kind])

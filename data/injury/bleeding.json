@@ -1,46 +1,211 @@
 {
-  "_note": "Bleed-site conductances (mL/s per mmHg). Calibrated so an 8 mm femoral artery laceration bleeds ~10-15 mL/s at MAP 90; see SOURCES.md (hemorrhage).",
-  "vessel_g_per_mm2": 0.0022,
-  "partial_laceration_spasm": 0.15,
-  "transection_spasm": 0.25,
-  "venous_g_mult": 1.6,
-  "capillary_g_per_ml_tissue": 0.0002,
-  "capillary_g_max": 0.02,
-  "organ_g_by_grade": {
-    "liver":    [0.0, 0.004, 0.012, 0.03, 0.06, 0.12],
-    "spleen":   [0.0, 0.003, 0.01, 0.025, 0.05, 0.1],
-    "kidney":   [0.0, 0.002, 0.006, 0.015, 0.03, 0.06],
-    "lung":     [0.0, 0.01, 0.03, 0.06, 0.12, 0.25],
-    "heart":    [0.0, 0.01, 0.03, 0.08, 0.15, 0.3],
-    "pancreas": [0.0, 0.001, 0.003, 0.008, 0.02, 0.04],
-    "bowel":    [0.0, 0.001, 0.002, 0.004, 0.008, 0.015],
-    "stomach":  [0.0, 0.001, 0.002, 0.004, 0.008, 0.015],
-    "bladder":  [0.0, 0.0005, 0.001, 0.002, 0.004, 0.008],
-    "vascular": [0.0, 0.01, 0.03, 0.06, 0.1, 0.15],
-    "gland":    [0.0, 0.001, 0.003, 0.006, 0.01, 0.02],
-    "airway":   [0.0, 0.0005, 0.001, 0.002, 0.004, 0.008],
-    "muscle":   [0.0, 0.001, 0.003, 0.006, 0.01, 0.02],
-    "pericardium": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-  },
-  "organ_source": {"liver": "splanchnic_ven", "spleen": "splanchnic_bed", "kidney": "renal_bed", "lung": "pulm_art",
-                   "heart": "heart", "pancreas": "splanchnic_bed", "bowel": "splanchnic_bed", "stomach": "splanchnic_bed",
-                   "bladder": "trunk_bed", "vascular": "trunk_ven", "gland": "trunk_bed", "airway": "trunk_bed",
-                   "muscle": "trunk_bed", "pericardium": "trunk_bed"},
-  "organ_character": {"liver": "mixed", "spleen": "mixed", "kidney": "mixed", "lung": "venous", "heart": "arterial",
-                      "pancreas": "mixed", "bowel": "capillary", "stomach": "capillary", "bladder": "capillary",
-                      "vascular": "venous", "gland": "mixed", "airway": "capillary", "muscle": "capillary", "pericardium": "capillary"},
-  "fracture_g": {"simple": 0.004, "comminuted": 0.01, "open_mult": 1.5},
-  "region_destination": {
-    "chest": "pleural", "abdomen": "retroperitoneal", "pelvis": "pelvic", "spine": "retroperitoneal",
-    "head": "intracranial", "face": "external", "neck": "external", "shoulder": "external", "axilla": "external",
-    "upper_arm": "external", "elbow": "external", "forearm": "external", "hand": "external", "groin": "external",
-    "buttock": "external", "thigh": "external", "knee": "external", "leg": "external", "foot": "external", "ankle": "external", "hip": "external"
-  },
-  "splanchnic_vessels_peritoneal": ["celiac_trunk", "splenic_artery", "hepatic_artery", "sma", "ima", "portal_vein", "hepatic_veins"],
-  "intracranial_vessels": {"middle_meningeal": "epidural", "dural_sinuses": "subdural", "aca": "iph", "mca": "iph", "pca": "iph",
-                           "communicating_arteries": "sah", "basilar_artery": "sah"},
-  "bridging_vein_g": 0.007,
-  "brain_parenchymal_g": 0.01,
-  "clot_dislodge_sbp": 95.0,
-  "clot_dislodge_rate": 0.01
+ "_note": "Bleed-site conductances (mL/s per mmHg). Calibrated so an 8 mm femoral artery laceration bleeds ~10-15 mL/s at MAP 90; see SOURCES.md (hemorrhage).",
+ "vessel_g_per_mm2": 0.0022,
+ "partial_laceration_spasm": 0.15,
+ "transection_spasm": 0.25,
+ "venous_g_mult": 1.6,
+ "capillary_g_per_ml_tissue": 0.0002,
+ "capillary_g_max": 0.02,
+ "organ_g_by_grade": {
+  "liver": [
+   0.0,
+   0.004,
+   0.012,
+   0.03,
+   0.06,
+   0.12
+  ],
+  "spleen": [
+   0.0,
+   0.003,
+   0.01,
+   0.025,
+   0.05,
+   0.1
+  ],
+  "kidney": [
+   0.0,
+   0.002,
+   0.006,
+   0.015,
+   0.03,
+   0.06
+  ],
+  "lung": [
+   0.0,
+   0.01,
+   0.03,
+   0.06,
+   0.12,
+   0.25
+  ],
+  "heart": [
+   0.0,
+   0.01,
+   0.03,
+   0.08,
+   0.15,
+   0.3
+  ],
+  "pancreas": [
+   0.0,
+   0.001,
+   0.003,
+   0.008,
+   0.02,
+   0.04
+  ],
+  "bowel": [
+   0.0,
+   0.001,
+   0.002,
+   0.004,
+   0.008,
+   0.015
+  ],
+  "stomach": [
+   0.0,
+   0.001,
+   0.002,
+   0.004,
+   0.008,
+   0.015
+  ],
+  "bladder": [
+   0.0,
+   0.0005,
+   0.001,
+   0.002,
+   0.004,
+   0.008
+  ],
+  "vascular": [
+   0.0,
+   0.01,
+   0.03,
+   0.06,
+   0.1,
+   0.15
+  ],
+  "gland": [
+   0.0,
+   0.001,
+   0.003,
+   0.006,
+   0.01,
+   0.02
+  ],
+  "airway": [
+   0.0,
+   0.0005,
+   0.001,
+   0.002,
+   0.004,
+   0.008
+  ],
+  "muscle": [
+   0.0,
+   0.001,
+   0.003,
+   0.006,
+   0.01,
+   0.02
+  ],
+  "pericardium": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "organ_source": {
+  "liver": "splanchnic_ven",
+  "spleen": "splanchnic_bed",
+  "kidney": "renal_bed",
+  "lung": "pulm_art",
+  "heart": "heart",
+  "pancreas": "splanchnic_bed",
+  "bowel": "splanchnic_bed",
+  "stomach": "splanchnic_bed",
+  "bladder": "trunk_bed",
+  "vascular": "trunk_ven",
+  "gland": "trunk_bed",
+  "airway": "trunk_bed",
+  "muscle": "trunk_bed",
+  "pericardium": "trunk_bed"
+ },
+ "organ_character": {
+  "liver": "mixed",
+  "spleen": "mixed",
+  "kidney": "mixed",
+  "lung": "venous",
+  "heart": "arterial",
+  "pancreas": "mixed",
+  "bowel": "capillary",
+  "stomach": "capillary",
+  "bladder": "capillary",
+  "vascular": "venous",
+  "gland": "mixed",
+  "airway": "capillary",
+  "muscle": "capillary",
+  "pericardium": "capillary"
+ },
+ "fracture_g": {
+  "simple": 0.004,
+  "comminuted": 0.01,
+  "open_mult": 1.5
+ },
+ "region_destination": {
+  "chest": "pleural",
+  "abdomen": "retroperitoneal",
+  "pelvis": "pelvic",
+  "spine": "retroperitoneal",
+  "head": "intracranial",
+  "face": "external",
+  "neck": "external",
+  "shoulder": "external",
+  "axilla": "external",
+  "upper_arm": "external",
+  "elbow": "external",
+  "forearm": "external",
+  "hand": "external",
+  "groin": "external",
+  "buttock": "external",
+  "thigh": "external",
+  "knee": "external",
+  "leg": "external",
+  "foot": "external",
+  "ankle": "external",
+  "hip": "external"
+ },
+ "splanchnic_vessels_peritoneal": [
+  "celiac_trunk",
+  "splenic_artery",
+  "hepatic_artery",
+  "sma",
+  "ima",
+  "portal_vein",
+  "hepatic_veins"
+ ],
+ "intracranial_vessels": {
+  "middle_meningeal": "epidural",
+  "dural_sinuses": "subdural",
+  "aca": "iph",
+  "mca": "iph",
+  "pca": "iph",
+  "communicating_arteries": "sah",
+  "basilar_artery": "sah"
+ },
+ "bridging_vein_g": 0.007,
+ "brain_parenchymal_g": 0.01,
+ "clot_dislodge_sbp": 95.0,
+ "clot_dislodge_rate": 0.01,
+ "vertebral_cord": {
+  "canal_mm": 17.0,
+  "comminuted_base": 0.45,
+  "simple_base": 0.1,
+  "disp_gain": 0.7
+ }
 }
