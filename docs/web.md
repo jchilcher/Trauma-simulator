@@ -48,14 +48,19 @@ clients pick up the new zip.
 
 ## Serve it
 
-Any static server works. From the repo root:
+From the repo root:
 
 ```
-cd web && python -m http.server 8000
+python tools/serve.py          # serves web/ on http://localhost:8000
 ```
 
 Then open `http://localhost:8000/`. On a phone without a PC, run the same command in Termux and
 open `http://localhost:8000` on-device. Any static host (e.g. GitHub Pages) works too.
+
+Use `tools/serve.py` rather than a bare `python -m http.server`: the built-in server mislabels
+`.mjs` (and, on Windows, sometimes `.js`) with a non-JavaScript MIME type, so the browser refuses
+to load the ES modules and the app hangs at "unpacking simulation". `tools/serve.py` forces the
+correct types (`text/javascript`, `application/wasm`, …). Any server that sets those types works.
 
 ## Smoke test (spec 16.5)
 

@@ -17,9 +17,14 @@ fresh checkout serves as-is.
 
 ```
 # from the repo root
-python -m http.server 8000 --directory web
+python tools/serve.py           # serves web/ on http://localhost:8000
 # then open http://localhost:8000
 ```
+
+> Use `tools/serve.py`, not a bare `python -m http.server`: the built-in server mislabels `.mjs`
+> (and, on Windows, sometimes `.js`) with a non-JavaScript MIME type, and browsers then refuse to
+> load the ES modules — the app hangs at "unpacking simulation". `tools/serve.py` forces the right
+> types. To reach it from a phone on the same Wi-Fi, use `http://<this-computer-LAN-IP>:8000`.
 
 First load fetches the Python runtime and unpacks the engine (a few seconds; a progress bar
 shows it). After that the PWA caches the shell, the engine zip and the runtime, so it **works
@@ -32,7 +37,7 @@ Install [Termux](https://termux.dev), then:
 ```
 pkg install python
 git clone <this repo> && cd Trauma-simulator
-python -m http.server 8000 --directory web
+python tools/serve.py
 ```
 
 Open `http://localhost:8000` in the phone's browser. Or host `web/` on any static host (for
