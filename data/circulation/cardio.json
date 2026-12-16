@@ -93,6 +93,7 @@
  "auto_tau_s": 15.0,
  "standing_pool_frac": 0.35,
  "mmhg_per_m_blood": 77.8,
+ "pose_hydro_tau_s": 20.0,
  "pose_hydro": [
   0.0,
   0.0,

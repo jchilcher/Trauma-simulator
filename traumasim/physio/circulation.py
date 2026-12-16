@@ -375,8 +375,19 @@ def step(p, w, dt: float, lk: Leaks) -> float:
     s0 = ag["s0"]
     pit = p.resp.p_it
     pext_h = pit + cv.p_peri
-    # hydrostatic offsets (pose)
-    ph = cp["pose_hydro"][p.pose] * cp["standing_pool_frac"] * cp["mmhg_per_m_blood"]
+    # hydrostatic offsets (pose). The pose is a discrete enum, but a real postural change (standing
+    # up, or collapsing) redistributes blood and lets the baroreflex catch up over seconds, not
+    # instantly. Stepping pose_hydro directly makes a collapse snap the orthostatic load off in one
+    # tick, so the baroreflex sees MAP jump and withdraws sympathetic tone -- the patient's HR/BP
+    # transiently overshoot and they look recovered. Lerp a continuous fraction toward the pose
+    # target (tau ~ 8 s) so the load ramps in/out smoothly and that artifact disappears.
+    hydro_tgt = cp["pose_hydro"][p.pose]
+    if cv.pose_hydro_f < 0.0:
+        cv.pose_hydro_f = hydro_tgt  # seed on first step (no transient at spawn)
+    else:
+        a = dt / (cp["pose_hydro_tau_s"] + dt)
+        cv.pose_hydro_f += (hydro_tgt - cv.pose_hydro_f) * a
+    ph = cv.pose_hydro_f * cp["standing_pool_frac"] * cp["mmhg_per_m_blood"]
     # effective unstressed volume, compliance and previous pressure for each compartment
     v0 = [0.0] * ncomp
     ce = [0.0] * ncomp

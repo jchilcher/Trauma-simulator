@@ -275,7 +275,13 @@ def posture_step(p, w) -> None:
     collapse as a one-way latch (never auto-standing again) is what keeps it from oscillating:
     once down, lying flat recovers cerebral perfusion but the casualty stays down. Uses the
     previous step's consciousness (set before circulation runs). An explicit set_pose/move_patient
-    (posture_placed) is respected and not overridden."""
+    (posture_placed) is respected and not overridden.
+
+    Orthostatic syncope is acute: a person faints and loses postural tone the moment cerebral
+    blood flow drops through the pre-syncope threshold (~60% of baseline), well before the slow
+    energy-reserve dynamics would mark them obtunded. So an upright casualty also collapses on
+    cbf_frac crossing that floor, not only once they are already deeply obtunded -- which is what
+    drops an exsanguinating casualty in ~3 min instead of leaving them swaying and confused."""
     from traumasim.core.enums import Pose, LifeStatus, AVPU
     if p.posture_placed:
         return
@@ -284,8 +290,9 @@ def posture_step(p, w) -> None:
     n = p.neuro
     gcs = n.gcs_e + n.gcs_v + n.gcs_m
     arrested = p.status != LifeStatus.ALIVE
-    # collapse when consciousness fails (faint / can't hold posture) or on arrest
-    if arrested or n.avpu >= AVPU.P or gcs <= 8 or n.level >= 3:
+    faint_cbf = w.data.t("thresholds/neuro")["orthostatic_faint_cbf"]
+    # collapse on arrest, on failing consciousness, or on acute orthostatic hypoperfusion (faint)
+    if arrested or n.avpu >= AVPU.P or gcs <= 8 or n.level >= 3 or n.cbf_frac < faint_cbf:
         p.pose = int(Pose.SUPINE)
 
 

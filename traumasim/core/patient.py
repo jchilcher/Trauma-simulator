@@ -175,6 +175,7 @@ class Cardio:
     leak_rate: float = 0.0
     caval_mult: float = 1.0
     iap: float = 0.0
+    pose_hydro_f: float = -1.0  # smoothed pose-hydrostatic fraction; -1 = seed from pose on first step
     rosc_map_est: float = 0.0
     arrhythmia_hazard: float = 0.0
     space: dict[str, float] = field(default_factory=dict)

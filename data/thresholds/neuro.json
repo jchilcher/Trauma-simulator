@@ -182,5 +182,6 @@
  "convulsive_syncope": {
   "cbf_below": 0.25,
   "max_s": 30.0
- }
+ },
+ "orthostatic_faint_cbf": 0.6
 }
