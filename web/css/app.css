@@ -116,13 +116,18 @@ select,input[type=text],input[type=number]{background:#0b1017;border:1px solid v
 .logline.sev3 .lx{color:var(--warn)}
 .logline.sev4 .lx,.logline.sev5 .lx{color:var(--bad)}
 .logchain{font:11.5px var(--mono);color:var(--accent);padding:2px 0 8px 54px}
+.logline .lref{color:var(--accent);opacity:.8}
+.logline.link:hover .lref{opacity:1}
 
 /* inspector / trends tables */
 table.kv{width:100%;border-collapse:collapse;font:12px var(--mono)}
 table.kv td{padding:3px 6px;border-bottom:1px solid #1b2230}
 table.kv td:last-child{text-align:right;color:var(--ink)}
 table.kv td:first-child{color:var(--dim)}
-.trendcanvas{width:100%;height:120px;background:#05080c;border:1px solid var(--line);border-radius:7px}
+.trendcanvas{width:100%;height:120px;background:#05080c;border:1px solid var(--line);border-radius:7px;touch-action:none}
+.trendscrub{align-items:center;gap:8px;margin-top:6px}
+.trendscrub #trendread{flex:1;min-width:0}
+.trendscrub #trendrewind:disabled{opacity:.45}
 
 /* landscape: 3D left, panels right */
 @media (orientation:landscape) and (min-width:720px){

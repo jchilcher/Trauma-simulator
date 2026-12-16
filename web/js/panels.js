@@ -42,14 +42,18 @@ export const Log = {
   reset() { this.events = []; this.render(); },
   render() {
     const rows = this.events.filter((e) => (e.severity || 0) >= this.filter).slice(-400).reverse();
-    this.list.innerHTML = rows.map((e) =>
-      `<div class="logline sev${e.severity||0}" data-pid="${e.patient_id}" data-var="${esc(e.var||"")}">
-        <span class="lt">${clock(e.t)}</span><span class="lx">#${e.patient_id} ${esc(e.text)}</span></div>
-      ${e.chain && e.chain.length ? `<div class="logchain">${esc(e.chain.join(" | "))}</div>` : ""}`
-    ).join("");
+    this._rows = rows;
+    this.list.innerHTML = rows.map((e, i) => {
+      const linkable = (e.refs && e.refs.length) || e.var;
+      return `<div class="logline sev${e.severity||0}${linkable ? " link" : ""}" data-i="${i}" data-t="${e.t}">
+        <span class="lt">${clock(e.t)}</span><span class="lx">#${e.patient_id} ${esc(e.text)}${(e.refs&&e.refs.length)?` <span class="lref">◎</span>`:""}</span></div>
+      ${e.chain && e.chain.length ? `<div class="logchain">${esc(e.chain.join(" | "))}</div>` : ""}`;
+    }).join("");
     this.list.querySelectorAll(".logline").forEach((r) => r.addEventListener("click", () => {
-      const v = r.dataset.var, pid = Number(r.dataset.pid);
-      if (v) this.ctx.explain(pid, v);
+      const e = this._rows[Number(r.dataset.i)];
+      if (!e) return;
+      if (e.refs && e.refs.length) this.ctx.linkRefs(e.patient_id, e.refs, e.t);
+      if (e.var) this.ctx.explain(e.patient_id, e.var);
     }));
   },
 };
@@ -79,43 +83,103 @@ export const Inspector = {
 };
 
 // ---------------------------------------------------------------- Trends
+// Charts the server-side 1 Hz history of the focused patient (up to 6 h) and lets you scrub to a
+// time and rewind the whole world to it (spec 17.6). The series and snapshot times come from the
+// worker; rewind is a worker command. Live frames still nudge the tail between history fetches.
+const TREND_VARS = ["hr", "map", "sbp", "spo2", "rr", "etco2", "temp", "gcs", "lactate", "icp", "cpp", "pain"];
 export const Trends = {
   mount(el, ctx) {
     this.ctx = ctx;
-    this.vars = { hr: [], map: [], spo2: [], rr: [], etco2: [], core_temp: [] };
-    this.sel = "hr"; this.cap = 1800; // ~client-side recent history
+    this.sel = "hr";
+    this.series = null;      // {t0, dt, values:[...]}  server history for this.sel
+    this.snaps = [];         // snapshot times (s)
+    this.scrubT = null;      // currently scrubbed time (s) or null
+    this.tEnd = 0;           // latest sim time seen
     el.innerHTML = `<div class="row"><label>Variable</label><select id="trendvar">
-      ${Object.keys(this.vars).map((k) => `<option value="${k}">${k}</option>`).join("")}</select></div>
+      ${TREND_VARS.map((k) => `<option value="${k}">${k}</option>`).join("")}</select>
+      <button class="btn" id="trendrefresh" title="reload history">↻</button></div>
       <canvas id="trendcanvas" class="trendcanvas"></canvas>
-      <div class="hint">Recent client-side history of the focused patient. Snapshot-based rewind lands in M9.</div>`;
+      <div class="row trendscrub"><span id="trendread" class="hint">Tap the chart to scrub.</span>
+      <button class="btn" id="trendrewind" disabled>Rewind to…</button></div>
+      <div class="hint">1 Hz history of the focused patient. Markers (│) are rewind snapshots.</div>`;
     this.canvas = el.querySelector("#trendcanvas"); this.ctx2 = this.canvas.getContext("2d");
-    el.querySelector("#trendvar").addEventListener("change", (e) => { this.sel = e.target.value; this.draw(); });
+    this.readEl = el.querySelector("#trendread");
+    this.rewindBtn = el.querySelector("#trendrewind");
+    el.querySelector("#trendvar").addEventListener("change", (e) => { this.sel = e.target.value; this.request(); });
+    el.querySelector("#trendrefresh").addEventListener("click", () => this.request());
+    this.rewindBtn.addEventListener("click", () => {
+      if (this.scrubT == null) return;
+      this.ctx.rewind(this.scrubT);
+    });
+    this.canvas.addEventListener("pointerdown", (e) => this._scrub(e));
     this._ro = () => this.draw(); window.addEventListener("resize", this._ro);
   },
-  push(v) {
-    if (!v) return;
-    for (const k of Object.keys(this.vars)) {
-      if (v[k] != null) { const a = this.vars[k]; a.push(v[k]); if (a.length > this.cap) a.shift(); }
-    }
-    if (this.canvas && this.canvas.offsetParent) this.draw();
+  // live frame tail: advance the known end time; cheap, keeps the readout honest between fetches
+  push(v, t) { if (typeof t === "number") this.tEnd = Math.max(this.tEnd, t); },
+  reset() { this.series = null; this.snaps = []; this.scrubT = null; this.tEnd = 0;
+    if (this.rewindBtn) this.rewindBtn.disabled = true;
+    if (this.readEl) this.readEl.textContent = "Tap the chart to scrub.";
+    if (this.canvas) this.draw(); this.request(); },
+  request() {
+    const pid = this.ctx.getFocus();
+    if (pid < 0) { this.series = null; this.draw(); return; }
+    this.ctx.requestHistory(pid, this.sel);
   },
-  reset() { for (const k of Object.keys(this.vars)) this.vars[k] = []; if (this.canvas) this.draw(); },
+  setServer(m) {
+    if (m.patient_id !== this.ctx.getFocus() || m.var !== this.sel) return;
+    this.series = m.series || null;
+    this.snaps = m.snapshots || [];
+    if (this.series && this.series.values.length) this.tEnd = Math.max(this.tEnd, this.series.t0 + (this.series.values.length - 1) * this.series.dt);
+    this.draw();
+  },
+  _scrub(e) {
+    const s = this.series; if (!s || !s.values.length) return;
+    const r = this.canvas.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+    const n = s.values.length;
+    const t = s.t0 + frac * (n - 1) * s.dt;
+    this.scrubT = t;
+    const idx = Math.round((t - s.t0) / s.dt);
+    const val = s.values[Math.max(0, Math.min(n - 1, idx))];
+    this.readEl.textContent = `${clock(t)} · ${this.sel} ${val != null ? val.toFixed(1) : "—"}`;
+    this.rewindBtn.disabled = false;
+    this.rewindBtn.textContent = "Rewind to " + clock(t);
+    this.draw();
+  },
   draw() {
     const c = this.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2);
     const r = c.getBoundingClientRect(); c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
     const ctx = this.ctx2, W = c.width, H = c.height; ctx.clearRect(0, 0, W, H);
-    const a = this.vars[this.sel]; if (!a || a.length < 2) return;
+    const s = this.series, a = s && s.values; if (!a || a.length < 2) {
+      ctx.fillStyle = "#56627a"; ctx.font = `${Math.round(11*dpr)}px ui-monospace,monospace`;
+      ctx.fillText(this.ctx.getFocus() < 0 ? "Focus a patient." : "Gathering history…", 6, 16*dpr); return;
+    }
+    const n = a.length, span = (n - 1) * s.dt;
     let lo = Infinity, hi = -Infinity; for (const x of a) { if (x < lo) lo = x; if (x > hi) hi = x; }
     if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+    const xOf = (t) => ((t - s.t0) / span) * W;
+    // snapshot markers
+    ctx.strokeStyle = "#2a3344"; ctx.lineWidth = dpr;
+    for (const st of this.snaps) {
+      const x = xOf(st); if (x < 0 || x > W) continue;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    // the trace
     ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#4fd1c5";
     ctx.lineWidth = dpr; ctx.beginPath();
-    for (let i = 0; i < a.length; i++) {
-      const x = (i / (a.length - 1)) * W, y = H - ((a[i] - lo) / (hi - lo)) * (H - 10) - 5;
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * W, y = H - ((a[i] - lo) / (hi - lo)) * (H - 10) - 5;
       i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
     }
     ctx.stroke();
+    // scrub cursor
+    if (this.scrubT != null) {
+      const x = xOf(this.scrubT);
+      ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = dpr;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
     ctx.fillStyle = "#8b97ab"; ctx.font = `${Math.round(11*dpr)}px ui-monospace,monospace`;
-    ctx.fillText(`${this.sel}  ${a[a.length-1].toFixed(1)}  [${lo.toFixed(1)}–${hi.toFixed(1)}]`, 6, 14*dpr);
+    ctx.fillText(`${this.sel}  ${a[n-1].toFixed(1)}  [${lo.toFixed(1)}–${hi.toFixed(1)}]  ${clock(s.t0)}–${clock(s.t0+span)}`, 6, 14*dpr);
   },
 };
 

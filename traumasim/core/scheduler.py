@@ -193,7 +193,6 @@ def run_until_tick(w, target: int) -> None:
                 step_due(w, p, nxt)
                 w.steps += 1
         if w.next_history_tick <= nxt:
-            record_world_periodic(w)
-            w.next_history_tick = nxt + _ticks(w, 1.0)
+            record_world_periodic(w)  # advances next_history_tick / next_snapshot_tick itself
     if target > w.clock.tick:
         w.clock.tick = target

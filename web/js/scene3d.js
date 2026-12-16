@@ -77,6 +77,7 @@ export class Scene3D {
     this.woundMarkers = new THREE.Group();
     this.deviceMarkers = new THREE.Group();
     this.volumes = new THREE.Group(); // hematoma / pleural
+    this.highlights = new THREE.Group(); // log->3D linking markers
     this.aim = [];
     this._springs = {};         // bone -> current euler {x,y,z}
     this._t = 0;
@@ -116,7 +117,7 @@ export class Scene3D {
     this.pool.position.y = 0.003; this.pool.scale.setScalar(0.001);
     this.scene.add(this.pool);
 
-    this.scene.add(this.woundMarkers, this.deviceMarkers, this.volumes);
+    this.scene.add(this.woundMarkers, this.deviceMarkers, this.volumes, this.highlights);
 
     this._spurt = this._makeSpurt();
     this.scene.add(this._spurt.points);
@@ -211,6 +212,44 @@ export class Scene3D {
     this._poolTarget = 0; this.pool.scale.setScalar(0.001); this.pool.material.opacity = 0;
     this.woundMarkers.clear(); this.deviceMarkers.clear();
     this._spurtSites = [];
+    this.clearHighlight();
+  }
+
+  clearHighlight() { this.highlights.clear(); this._hlRings = null; }
+
+  // Link a log event to the body: place a pulsing ring at each referenced region/aim point and
+  // reveal internals. `refs` are free-text or aim-point names from the event log; we match any
+  // token against known aim points / bones. Returns the number of markers placed.
+  highlight(refs) {
+    this.clearHighlight();
+    if (!this.built || !refs || !refs.length) return 0;
+    const seen = {};
+    const rings = [];
+    for (const ref of refs) {
+      const r = String(ref);
+      // candidate tokens: the whole ref, plus each whitespace/parenthesis-delimited word
+      const cands = [r];
+      for (const tok of r.split(/[\s(),]+/)) if (tok) cands.push(tok);
+      let pos = null;
+      for (const c of cands) { pos = this._aimPos(c); if (pos) { if (seen[c]) { pos = null; break; } seen[c] = 1; break; } }
+      if (!pos) continue;
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.11, 0.012, 10, 28),
+        new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.9, depthTest: false }));
+      ring.position.copy(pos);
+      ring.renderOrder = 10;
+      this.highlights.add(ring);
+      rings.push(ring);
+    }
+    if (rings.length) {
+      if (!this.xray) { this.setXray(true); }
+      this._hlRings = rings;
+      // aim the camera at the first marker
+      const t0 = rings[0].position;
+      this.controls.target.lerp(t0, 0.6);
+      this.controls.update();
+    }
+    return rings.length;
   }
 
   frameCamera() {
@@ -454,6 +493,17 @@ export class Scene3D {
 
     // arterial spurt particles
     this._animSpurt(dt, f);
+
+    // highlight rings pulse (log->3D link)
+    if (this._hlRings) {
+      const s = 1 + 0.25 * Math.sin(2 * Math.PI * 1.4 * this._t);
+      const op = 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 1.4 * this._t));
+      for (const ring of this._hlRings) {
+        ring.scale.setScalar(s);
+        ring.material.opacity = op;
+        ring.quaternion.copy(this.camera.quaternion); // face the camera
+      }
+    }
   }
 
   _animEyes(f) {

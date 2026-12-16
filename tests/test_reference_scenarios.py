@@ -17,7 +17,8 @@ GATED = ["R1_rest", "R2_hemorrhage_classes", "R3_femoral_gsw_tourniquet", "R4_ve
          "R9_contusion_seizure_midazolam", "R10_complete_c5_cord",
          "R11_cold_wet_hemorrhage_hpmk", "R12_cold_water_immersion",
          "R13_opioid_overdose_naloxone", "R17_burn_shock",
-         "R18_hypoglycemia_dextrose", "R19_crush_release_hyperkalemia"]
+         "R18_hypoglycemia_dextrose", "R19_crush_release_hyperkalemia",
+         "R20_mass_casualty"]
 
 
 def test_all_reference_files_validate():

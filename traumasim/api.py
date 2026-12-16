@@ -17,7 +17,12 @@ def new_world(seed: int = 0, config: Config | None = None, data=None, **cfg) -> 
     if config is None:
         config = Config()
     for k in cfg:
-        setattr(config, k, cfg[k])
+        # coerce to the declared field type so the initial state is canonical: a client passing
+        # snapshot_interval_s=60 (int) must land identically to a restore, which round-trips the
+        # field back as 60.0 (float). Otherwise the byte-exact state hash would differ after a
+        # rewind even though nothing physical changed. Mirrors set_config/set_env in apply.py.
+        cur = getattr(config, k, None)
+        setattr(config, k, type(cur)(cfg[k]) if cur is not None and not isinstance(cur, bool) else cfg[k])
     if data is None:
         data = load_data()
     return World.create(seed, config, data)

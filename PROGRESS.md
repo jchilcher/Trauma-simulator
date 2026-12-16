@@ -348,3 +348,68 @@ M8 gate (visual checklist in docs verified; perf budgets met): met — docs/visu
 verified by tests/web/render.cjs plus screenshot inspection (humanoid body, x-ray anatomy, shock
 pallor, growing blood pool), and the render/real-time/average-frame budgets pass with the worst-case
 transient flagged for R20.
+
+## M9 — rewind, log-to-3D linking, performance, docs, R20
+
+Scope: the final iteration-1 milestone — history/rewind, linking the log to the 3D scene,
+performance verification and tuning, the full documentation set, and the R20 mass-casualty
+scenario.
+
+Rewind (spec 17.6): the world records a 1 Hz trend history (HistoryStore, 6 h ring) and periodic
+full-world snapshots (SnapshotStore, default every 60 s), both transient (excluded from the state
+hash). `Session.rewind(t)` restores the nearest snapshot at or before t, replays any commands
+submitted after it (deduplicated by sequence number against the commands the snapshot already holds
+in its pending queue), and advances forward to t. The reconstruction is bit-exact: a round-trip
+(rewind to T, re-advance to T2) matches a straight run to T2 by state hash, including replay across
+a tourniquet and a drug. Two determinism fixes landed here: record_world_periodic now advances the
+history/snapshot cursors before building the blob (so a restore does not re-record the boundary
+tick — previously a duplicate snapshot/history sample), and new_world coerces config overrides to
+their declared field types (so a client int snapshot_interval_s hashes identically to a restored
+float).
+
+Facade (traumasim/io/web.py): adds `history(pid, var, t_from, t_to)` → {t0, dt, values},
+`snapshot_times()`, and `rewind(t)`. Worker/UI: worker.js handles `history`/`rewind`; the Trends
+panel now charts the server-side 1 Hz history with snapshot markers and a scrub-to-rewind control
+(replacing M7's client-side ring buffer).
+
+Log-to-3D linking (spec 17.6/17.7): injury events carry the aim-point name in `refs`, and
+threshold-crossing events already carried explainer refs. Tapping a log line with a ◎ marker calls
+`scene.highlight(refs)`, which places a pulsing ring at each matching aim point/region, aims the
+camera at it and switches on x-ray.
+
+Docs: README rewritten with phone/Termux run instructions, offline-PWA notes and the module map;
+docs/architecture.md (layers L0–L5, step order, tiers, determinism, rewind), docs/data_format.md
+(table keys, schema validation, how to add a constant), docs/reforger_port_notes.md (Python→Enforce
+Script mapping, audited portability properties, float-precision and RNG risks). docs/protocol.md and
+docs/web.md carry forward from M7.
+
+R20 (scenarios/reference/R20_mass_casualty.json): 50 casualties — 40 graded controlled bleeds
+(5–40% at 150 mL/min) giving a monotone shock-index gradient (0.62 → 2.1 across the sampled
+patients), plus 10 varied mechanisms (gunshots, stab, blast, falls, impact, crush, burn, fragment)
+so every injury generator runs. 11 scenario assertions pass. tests/test_r20_stress.py adds the
+pieces the scenario runner cannot express: a long headless run (1200 s by default, 6 h under
+TRAUMASIM_STRESS=1) asserting finite, bounded vitals for all 50 patients and monotone death, plus
+the aggregate performance budget.
+
+Performance (spec 16.4, CPython 3.12, shared CI container):
+- Aggregate playability budget — 1 focused T0 + 49 background T2 at 1×: ~1.06 ms of simulation per
+  33 ms frame (budget ≤ 8 ms). **Met with wide margin.** This is the figure that governs whether
+  the game keeps up on a phone.
+- Per-patient-step micro-figure — T2 ~266 µs/step (reference-desktop target ≤ 150 µs). Above target
+  on this container. The fast group that must run every T2 step (circulation ~68 µs, respiration,
+  gas, fluids, rhythm, events) already approaches the budget before the slow subsystems; the
+  circulation quasi-steady network solve dominates. The container is slower and noisier than a
+  reference desktop (M2 measured 128 µs for a much thinner model on this same harness). A safe
+  bit-identical hoist of duplicate data lookups in the circulation hot path landed here; the
+  remaining lever — running the slow subsystems (neuro, metabolic, autonomic, coag, pkpd, pain) at
+  a coarser T2 sub-rate with staggering — would close the gap but changes T2 integration for every
+  reference scenario, so it is documented in DECISIONS.md rather than applied at the final
+  milestone where the gate is a green suite. The M8 worst-case transient is bounded by the
+  staggering already in place; the R20 50-patient run shows no frame spikes in the aggregate test.
+- Rendering: ≥ 57 fps headless (M8), unchanged.
+
+Gate (full suite green; final PROGRESS.md): **met** — full suite 146 passed (was 135 at M8; +7
+rewind/history facade tests, +1 R20 reference scenario, +3 R20 stress/perf tests). Rewind is
+bit-exact by state-hash round-trip; R20's 11 scenario assertions and the aggregate frame budget
+pass; the per-step micro-figure is recorded above with its remaining lever. Iteration 1 is
+complete: M0–M9 all gated and green.

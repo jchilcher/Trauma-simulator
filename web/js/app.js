@@ -26,6 +26,14 @@ const ctx = {
   getFocus: () => state.focus,
   setFocus: (pid) => setFocus(pid),
   explain: (pid, v) => bus.send({ type: "explain", patient_id: pid, var: v }),
+  requestHistory: (pid, v) => bus.send({ type: "history", patient_id: pid, var: v, t_from: 0, t_to: 1e9 }),
+  rewind: (t) => { toast("Rewinding to " + fmtClock(t) + "…"); bus.send({ type: "rewind", t }); },
+  linkRefs: (pid, refs) => {
+    if (pid !== state.focus) setFocus(pid);
+    const n = scene.built ? scene.highlight(refs) : 0;
+    document.getElementById("xray-toggle").classList.toggle("is-on", scene.xray);
+    toast(n ? ("Showing " + refs.join(", ")) : ("No body location for: " + refs.join(", ")));
+  },
   toast,
 };
 
@@ -47,7 +55,7 @@ bus.on("frame", (m) => {
   const f = m.frame; if (!f || f.patient_id !== state.focus) return;
   monitor.setVitals(f.vitals);
   Inspector.update(f);
-  Trends.push(f.vitals);
+  Trends.push(f.vitals, f.t);
   scene.setFrame(f);
   audio.update(f, performance.now());
 });
@@ -65,6 +73,19 @@ bus.on("geometry", (m) => {
   scene.build(m.geometry);
   state.geoReady = true;
   document.getElementById("scene-placeholder").hidden = state.focus >= 0;
+});
+bus.on("history", (m) => Trends.setServer(m));
+bus.on("rewound", (m) => {
+  const r = m.result || {};
+  if (r.ok) {
+    toast("Rewound to " + fmtClock(r.t) + (r.from_snapshot != null ? " (snapshot " + fmtClock(r.from_snapshot) + ")" : ""));
+    TimeBar.paused = true; TimeBar.syncPlay();
+    monitor.reset();
+    if (scene.built) scene.clearTransient();
+    Trends.request();
+  } else {
+    toast("Can't rewind: " + (r.reason || "no snapshot yet"));
+  }
 });
 
 function requestCatalog() { bus.send({ type: "catalog" }); }
@@ -125,7 +146,7 @@ document.getElementById("tabs").addEventListener("click", (e) => {
 function selectTab(name) {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("is-active", t.dataset.tab === name));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("is-active", p.dataset.panel === name));
-  if (name === "trends") Trends.draw();
+  if (name === "trends") { Trends.request(); Trends.draw(); }
 }
 
 function setFocus(pid) {

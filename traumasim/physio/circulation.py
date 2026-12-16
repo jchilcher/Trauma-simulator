@@ -371,7 +371,8 @@ def step(p, w, dt: float, lk: Leaks) -> float:
     v0b = cv.v0b
     nreg = len(ci.regions)
     ncomp = len(vol)
-    s0 = data.t("circulation/autonomic")["s0"]
+    ag = data.t("circulation/autonomic")  # one lookup, reused below (bit-identical)
+    s0 = ag["s0"]
     pit = p.resp.p_it
     pext_h = pit + cv.p_peri
     # hydrostatic offsets (pose)
@@ -389,7 +390,6 @@ def step(p, w, dt: float, lk: Leaks) -> float:
         ext[k] = pit if thor[k] else 0.0
         total_old += vol[k]
     tone_v = au.tone_v
-    ag = data.t("circulation/autonomic")
     rg = ag["venous_recruit_gain"]
     cg = ag["venous_compliance_gain"]
     for i in range(nreg):

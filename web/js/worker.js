@@ -262,6 +262,19 @@ self.onmessage = (ev) => {
       case "geometry":
         post({ type: "geometry", geometry: JSON.parse(session.geometry()) });
         break;
+      case "history":
+        post({ type: "history", patient_id: m.patient_id, var: m.var,
+               series: JSON.parse(session.history(m.patient_id, m.var, m.t_from || 0, m.t_to || 1e9)),
+               snapshots: JSON.parse(session.snapshot_times()) });
+        break;
+      case "rewind": {
+        const r = JSON.parse(session.rewind(Number(m.t)));
+        state.paused = true; session.set_paused(true);
+        flushEvents(); emitClock(); emitRoster();
+        if (state.focus >= 0) emitFrame();
+        post({ type: "rewound", result: r });
+        break;
+      }
       case "explain": {
         const r = JSON.parse(session.explain(m.patient_id, m.var, m.depth || 4));
         post({ type: "explain_result", patient_id: m.patient_id, result: r });

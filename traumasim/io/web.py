@@ -228,6 +228,56 @@ class Session:
             out[kind] = samples
         return out
 
+    # -------------------------------------------------------------- history
+    def history(self, pid: int, var: str, t_from: float, t_to: float) -> str:
+        """1 Hz trend history for one variable (spec 17.6): restored snapshot-independent series
+        the Trends panel charts and scrubs. Returns {t0, dt, values}."""
+        t0, vals = self.world.history.get(int(pid), var, float(t_from), float(t_to))
+        return json.dumps({"t0": t0, "dt": 1.0, "values": vals})
+
+    def snapshot_times(self) -> str:
+        return json.dumps(list(self.world.snapshots.times))
+
+    def rewind(self, t_target: float) -> str:
+        """Rewind to ``t_target`` (spec 17.6): restore the nearest snapshot at or before it, re-apply
+        the stateful commands logged after that snapshot, and re-simulate forward to the target.
+        Deterministic: the restore is exact (RNG, command log and event log are all serialized) and
+        the same commands are replayed at the same times, so the reconstructed state matches."""
+        t_target = float(t_target)
+        snaps = self.world.snapshots
+        idx = snaps.nearest_before(t_target)
+        if idx < 0:
+            return json.dumps({"ok": False, "reason": "no_snapshot", "t": self.world.t})
+        ts = snaps.times[idx]
+        blob = snaps.blobs[idx]
+        hist, snapstore = self.world.history, self.world.snapshots
+        neww = restore_world(blob, data=self._data)
+        # The snapshot is self-contained: it serializes both the command_log (already-applied
+        # commands) and the pending queue (commands submitted before ts but scheduled for later).
+        # So restoring and advancing re-fires those pending commands at their times by itself. What
+        # the snapshot cannot hold is a command SUBMITTED after ts — an interactive edit made later
+        # in the original timeline. Those we replay from the current command_log, skipping any whose
+        # seq the snapshot already knows (else a command captured in pending would apply twice).
+        known = set()
+        for c in neww.command_log:
+            known.add(c.seq)
+        for c in neww.pending:
+            known.add(c.seq)
+        for c in self.world.command_log:
+            if c.seq not in known and ts + 1e-9 < c.t <= t_target + 1e-9:
+                neww.submit(cmd(c.type, c.patient_id, c.t, dict(c.params)))
+        # carry the trend history and snapshot stores forward, truncated to the snapshot time so the
+        # replay re-fills them identically up to the target
+        hist.truncate_after(ts)
+        snapstore.truncate_after(ts)
+        neww.history = hist
+        neww.snapshots = snapstore
+        neww.advance(max(0.0, t_target - ts))
+        self.world = neww
+        self._event_seq = self.world.event_log.seq
+        self._phase = {}
+        return json.dumps({"ok": True, "t": self.world.t, "from_snapshot": ts})
+
     # ------------------------------------------------------------ persistence
     def snapshot(self) -> str:
         return self.world.snapshot()

@@ -154,3 +154,104 @@ def test_facade_deterministic_same_seed():
         s.advance(90.0)
         return s.state_hash()
     assert run() == run()
+
+
+# --------------------------------------------------------------- history / rewind (spec 17.6)
+def _rewind_session(**cfg) -> Session:
+    base = {"history": True, "snapshots": True, "snapshot_interval_s": 60}
+    base.update(cfg)
+    s = Session(seed=7, config_json=json.dumps(base))
+    s.submit(json.dumps({"type": "spawn", "params": {"id": 1, "template": "reference_male"}}))
+    s.submit(json.dumps({"type": "focus", "patient_id": 1}))
+    s.submit(json.dumps({"type": "injure", "patient_id": 1, "t": 10,
+                         "params": {"mechanism": "gsw", "at": "thigh_L", "caliber": "762x39",
+                                    "dir": [0, 0, 1]}}))
+    return s
+
+
+def test_history_records_at_1hz():
+    s = _rewind_session()
+    s.advance(120.0)
+    h = json.loads(s.history(1, "hr", 0.0, 1e9))
+    assert h["dt"] == 1.0 and h["t0"] == 0.0
+    # recorded once per sim-second from t=0; advance(120) is half-open, so t=0..119 (120 samples)
+    assert len(h["values"]) == 120
+    assert all(v > 0 for v in h["values"])
+    # a window slice honours t_from/t_to
+    w = json.loads(s.history(1, "hr", 30.0, 60.0))
+    assert w["t0"] == 30.0 and len(w["values"]) == 31
+
+
+def test_snapshots_are_periodic():
+    s = _rewind_session()
+    s.advance(200.0)
+    times = json.loads(s.snapshot_times())
+    assert times == [0.0, 60.0, 120.0, 180.0]
+
+
+def test_rewind_roundtrip_is_bit_exact():
+    """Rewind then re-advance reconstructs the forward state exactly (same state hash), including
+    re-applying commands logged after the restored snapshot (a tourniquet, a drug)."""
+    a = _rewind_session()
+    a.submit(json.dumps({"type": "treat", "patient_id": 1, "t": 95,
+                         "params": {"kind": "tourniquet", "region": "thigh_L"}}))
+    a.submit(json.dumps({"type": "give_drug", "patient_id": 1, "t": 140,
+                         "params": {"drug": "ketamine", "dose_mg": 100, "route": "iv"}}))
+    a.advance(220.0)
+    straight = a.state_hash()
+
+    b = _rewind_session()
+    b.submit(json.dumps({"type": "treat", "patient_id": 1, "t": 95,
+                         "params": {"kind": "tourniquet", "region": "thigh_L"}}))
+    b.submit(json.dumps({"type": "give_drug", "patient_id": 1, "t": 140,
+                         "params": {"drug": "ketamine", "dose_mg": 100, "route": "iv"}}))
+    b.advance(220.0)
+    # rewind to a time that sits between snapshots and after both commands, then re-advance
+    r = json.loads(b.rewind(150.0))
+    assert r["ok"] is True and r["t"] == 150.0 and r["from_snapshot"] == 120.0
+    b.advance(70.0)
+    assert b.state_hash() == straight
+
+
+def test_rewind_replays_command_submitted_after_snapshot():
+    """A command submitted interactively AFTER a snapshot (not captured in its pending) still
+    replays on a later rewind, via the command_log — exercising the seq-dedup replay path."""
+    def build():
+        s = _rewind_session()
+        s.advance(130.0)  # snapshot at 120 is taken; the next is at 180
+        # interactive edit entered now, applied immediately (its time clamps to the clock)
+        s.submit(json.dumps({"type": "treat", "patient_id": 1,
+                             "params": {"kind": "tourniquet", "region": "thigh_L"}}))
+        s.world.apply_due()
+        return s
+    a = build(); a.advance(70.0); straight = a.state_hash()
+    b = build(); b.advance(70.0)
+    r = json.loads(b.rewind(160.0))
+    assert r["ok"] is True and r["from_snapshot"] == 120.0
+    b.advance(40.0)
+    assert b.state_hash() == straight
+
+
+def test_rewind_lands_on_snapshot_state():
+    """Rewinding to exactly a snapshot time restores it with no re-advance."""
+    s = _rewind_session()
+    s.advance(200.0)
+    r = json.loads(s.rewind(120.0))
+    assert r["ok"] is True and r["from_snapshot"] == 120.0
+    assert abs(json.loads(s.clock())["t"] - 120.0) < 1e-6
+
+
+def test_rewind_before_any_snapshot_is_graceful():
+    s = Session(seed=7, config_json=json.dumps({"history": True, "snapshots": False}))
+    s.submit(json.dumps({"type": "spawn", "params": {"id": 1, "template": "adult"}}))
+    s.advance(30.0)
+    r = json.loads(s.rewind(10.0))
+    assert r["ok"] is False and r["reason"] == "no_snapshot"
+
+
+def test_config_int_override_is_canonical():
+    """A client passing snapshot_interval_s as an int lands identically to a restore, which
+    round-trips the field back as a float — so the state hash is stable across a rewind."""
+    si = Session(seed=3, config_json=json.dumps({"snapshot_interval_s": 60}))
+    sf = Session(seed=3, config_json=json.dumps({"snapshot_interval_s": 60.0}))
+    assert si.state_hash() == sf.state_hash()

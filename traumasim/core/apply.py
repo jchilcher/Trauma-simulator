@@ -81,8 +81,11 @@ def apply_command(w, cmd: Command) -> int:
         from traumasim.injury.apply import injure
         st, msgs = injure(w, p, prm)
         w.touched_t[p.id] = w.t
+        at = str(prm.get("at", ""))  # aim-point name -> lets the UI link a log line to the body
         for m in msgs:
-            log_event(w, p.id, "injury", Severity.WARNING if st == OK else Severity.NOTICE, m)
+            ev = log_event(w, p.id, "injury", Severity.WARNING if st == OK else Severity.NOTICE, m)
+            if at:
+                ev.refs = [at]
         return st
     if t in ("treat", "give_drug", "remove_device"):
         p = w.patients.get(cmd.patient_id)
@@ -141,5 +144,49 @@ def apply_command(w, cmd: Command) -> int:
     return OK
 
 
+def _history_row(p) -> dict:
+    cv = p.cv
+    r = p.resp
+    n = p.neuro
+    b = p.blood
+    blood_ml = 0.0
+    for v in cv.vol:
+        blood_ml += v
+    bleed = 0.0
+    for bl in p.bleeds:
+        if bl.active and bl.rate_ml_s > 0.0:
+            bleed += bl.rate_ml_s
+    return {
+        "hr": cv.hr, "sbp": cv.sbp, "dbp": cv.dbp, "map": cv.map,
+        "spo2": r.spo2, "rr": r.rr, "etco2": r.etco2, "temp": p.thermal.core_c,
+        "gcs": n.gcs_e + n.gcs_v + n.gcs_m, "icp": n.icp, "cpp": n.cpp, "co": cv.co,
+        "lactate": b.lactate, "hb": b.hb, "ph": b.ph, "glucose": b.glucose,
+        "bleed_ml_min": bleed * 60.0, "blood_ml": blood_ml, "pain": p.pain.perceived,
+        "ica": b.ica, "k": b.k, "pao2": r.pao2, "paco2": r.paco2,
+    }
+
+
 def record_world_periodic(w) -> None:
-    pass
+    """Called at 1 Hz sim time (spec 17.6): record trend history for the patients the UI can chart,
+    and periodic full-world snapshots for rewind.
+
+    History and snapshots are transient (excluded from the state hash), so recording never perturbs
+    the physics. The ``next_*_tick`` cursors, however, ARE serialized, and a snapshot must capture
+    them already advanced past the current tick: otherwise restoring that snapshot and stepping
+    forward would re-record this very second (a duplicate history sample and snapshot). So both
+    cursors are bumped here, before the snapshot blob is built — the scheduler no longer touches
+    ``next_history_tick``."""
+    cfg = w.config
+    step = max(1, int(1.0 / cfg.master_dt + 0.5))
+    if cfg.history:
+        record_all = cfg.history_all
+        for pid in w.order:
+            p = w.patients.get(pid)
+            if p is None:
+                continue
+            if record_all or pid in w.focus_ids or p.pinned:
+                w.history.record(pid, w.t, _history_row(p))
+    w.next_history_tick = w.clock.tick + step
+    if cfg.snapshots and w.clock.tick >= w.next_snapshot_tick:
+        w.next_snapshot_tick = w.clock.tick + max(1, int(cfg.snapshot_interval_s / cfg.master_dt + 0.5))
+        w.snapshots.add(w.t, w.snapshot())
