@@ -54,6 +54,17 @@ function regionToBone(region, side) {
   return "chest";
 }
 
+// gross body pose -> body-group transform. The body group pivots about the floor origin (between
+// the feet), so a lying pose tips the whole casualty down and lifts it by half its thickness to
+// rest on the ground; `lying` drives the camera re-frame between an upright and a supine view.
+const POSE_XFORM = {
+  supine:   { rx: -Math.PI / 2, rz: 0,        y: 0.16, z: 0.80, lying: true },
+  prone:    { rx:  Math.PI / 2, rz: 0,        y: 0.16, z: -0.80, lying: true },
+  recovery: { rx: -Math.PI / 2, rz: 0.9,      y: 0.22, z: 0.80, lying: true },
+  sitting:  { rx: -0.35,        rz: 0,        y: 0.0,  z: 0.0,  lying: false },
+  standing: { rx: 0,            rz: 0,        y: 0.0,  z: 0.0,  lying: false },
+};
+
 const KIND_MAT = {
   bone: { color: 0xe8e3d4, rough: 0.85, metal: 0.0 },
   spinal_segment: { color: 0xd8d0f0, rough: 0.7 },
@@ -119,7 +130,16 @@ export class Scene3D {
     this.pool.position.y = 0.003; this.pool.scale.setScalar(0.001);
     this.scene.add(this.pool);
 
-    this.scene.add(this.woundMarkers, this.deviceMarkers, this.volumes, this.highlights);
+    // the body group carries the rig and everything attached to the body (wounds, devices, x-ray
+    // volumes, highlight rings) so a single pose transform lays the whole casualty down together.
+    // Ground, blood pool and the arterial spurt stay in world space (world gravity, fixed floor).
+    this.body = new THREE.Group();
+    this.body.add(this.woundMarkers, this.deviceMarkers, this.volumes, this.highlights);
+    this.scene.add(this.body);
+    this._pose = "supine";                 // current target pose (from the frame)
+    this._poseCur = { rx: 0, rz: 0, y: 0, z: 0 }; // lerped transform actually applied
+    this._poseKey = null;                  // last applied pose, to detect category changes
+    this._camRamp = 0;                     // >0 while a pose change re-frames the camera
 
     this._spurt = this._makeSpurt();
     this.scene.add(this._spurt.points);
@@ -137,7 +157,7 @@ export class Scene3D {
     if (this.built) this._disposeBody();
     this.aim = geo.aim_points || [];
     this.rig = new THREE.Group();
-    this.scene.add(this.rig);
+    this.body.add(this.rig);
 
     // bone origins from hull segments
     const originOf = {};
@@ -209,7 +229,7 @@ export class Scene3D {
         }
       }
     }
-    // jaw node under head (mandible already placed; add an openable pivot proxy via head rotation)
+    this._buildMouth();
     this.built = true;
     this.setXray(this.xray);
     this.frameCamera();
@@ -252,8 +272,8 @@ export class Scene3D {
     if (rings.length) {
       if (!this.xray) { this.setXray(true); }
       this._hlRings = rings;
-      // aim the camera at the first marker
-      const t0 = rings[0].position;
+      // aim the camera at the first marker (ring positions are body-local -> world for the target)
+      const t0 = this.body.localToWorld(rings[0].position.clone());
       this.controls.target.lerp(t0, 0.6);
       this.controls.update();
     }
@@ -264,6 +284,34 @@ export class Scene3D {
     this.controls.target.set(0, 0.95, 0);
     this.camera.position.set(1.4, 1.15, 2.4);
     this.controls.update();
+  }
+
+  // Lay the body out according to the gross pose, lerping so a collapse reads as the patient going
+  // down rather than snapping flat, and re-frame the camera when the pose crosses upright<->lying.
+  _applyPose(dt) {
+    const tgt = POSE_XFORM[this._pose] || POSE_XFORM.standing;
+    const c = this._poseCur;
+    const k = Math.min(1, 3.5 * dt); // ~0.3 s to settle into the pose
+    c.rx += (tgt.rx - c.rx) * k;
+    c.rz += (tgt.rz - c.rz) * k;
+    c.y += (tgt.y - c.y) * k;
+    c.z += (tgt.z - c.z) * k;
+    this.body.rotation.set(c.rx, 0, c.rz);
+    this.body.position.set(0, c.y, c.z);
+    if (this._poseKey !== this._pose) {
+      const was = this._poseKey ? POSE_XFORM[this._poseKey] : null;
+      this._poseKey = this._pose;
+      if (!was || was.lying !== tgt.lying) this._camRamp = 1.0; // re-frame on upright<->lying change
+    }
+    if (this._camRamp > 0) {
+      this._camRamp = Math.max(0, this._camRamp - dt / 0.8);
+      const wantT = tgt.lying ? new THREE.Vector3(0, 0.18, 0) : new THREE.Vector3(0, 0.95, 0);
+      const wantP = tgt.lying ? new THREE.Vector3(1.05, 1.3, 1.7) : new THREE.Vector3(1.4, 1.15, 2.4);
+      const a = Math.min(1, 3 * dt);
+      this.controls.target.lerp(wantT, a);
+      this.camera.position.lerp(wantP, a);
+      this.controls.update();
+    }
   }
 
   // ---------------------------------------------------------------- materials
@@ -334,20 +382,41 @@ export class Scene3D {
     const head = this.bones.head;
     const eye = new THREE.Group();
     eye.position.copy(pos).sub(originOf.head || new THREE.Vector3());
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.011, sh[6]), 16, 12),
-      new THREE.MeshStandardMaterial({ color: 0xf4f0ea, roughness: 0.3 }));
-    const iris = new THREE.Mesh(new THREE.CircleGeometry(0.008, 16),
-      new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.4 }));
-    iris.position.z = Math.max(0.011, sh[6]) * 0.96;
-    const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.004, 16),
-      new THREE.MeshBasicMaterial({ color: 0x050505 }));
+    const r = Math.max(0.011, sh[6]);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14),
+      new THREE.MeshStandardMaterial({ color: 0xf6f2ec, roughness: 0.25, emissive: 0x201d18, emissiveIntensity: 0.6 }));
+    const iris = new THREE.Mesh(new THREE.CircleGeometry(r * 0.78, 20),
+      new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.35 }));
+    iris.position.z = r * 0.96;
+    const pupil = new THREE.Mesh(new THREE.CircleGeometry(r * 0.42, 18),
+      new THREE.MeshBasicMaterial({ color: 0x040404 }));
     pupil.position.z = 0.0008; iris.add(pupil);
-    const lid = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.0122, sh[6] * 1.08), 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(r * 1.1, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: 0xc69a82, roughness: 0.72 }));
     eye.add(ball, iris); eye.add(lid);
+    eye.scale.setScalar(1.35); // placeholder eyes read a little large so the reaction is legible
     head.add(eye);
     const left = pos.x >= 0;
-    this[left ? "eyeL" : "eyeR"] = { group: eye, iris, pupil, lid, baseR: Math.max(0.011, sh[6]) };
+    this[left ? "eyeL" : "eyeR"] = { group: eye, iris, pupil, lid, baseR: r };
+  }
+
+  // A simple mouth on the face (placeholder art) so slack jaw and agonal gasps are visible. Built
+  // from the two eye positions so it sits correctly without needing the head geometry.
+  _buildMouth() {
+    if (!this.eyeL || !this.eyeR) { this.mouth = null; return; }
+    const pl = this.eyeL.group.position, pr = this.eyeR.group.position;
+    const midY = (pl.y + pr.y) / 2;
+    const span = Math.max(0.03, Math.abs(pl.x - pr.x));
+    const z = Math.max(pl.z, pr.z) * 0.98;
+    const baseY = midY - span * 0.95;
+    const grp = new THREE.Group();
+    grp.position.set(0, baseY, z);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(span * 0.34, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0x300e0e, roughness: 0.85 }));
+    mesh.scale.set(1.0, 0.22, 0.45); // a thin closed slit at rest
+    grp.add(mesh);
+    this.bones.head.add(grp);
+    this.mouth = { group: grp, mesh, baseY };
   }
 
   // ---------------------------------------------------------------- xray
@@ -365,6 +434,7 @@ export class Scene3D {
   setFrame(f) {
     this._lastFrame = f;
     if (!this.built || !f || !f.vitals) return;
+    if (f.pose && POSE_XFORM[f.pose]) this._pose = f.pose; // lay the casualty out per gross pose
     this._applySkin(f.skin || {});
     this._updateWounds(f.wounds || [], f.bleeding || []);
     this._updateDevices(f.devices || []);
@@ -429,7 +499,9 @@ export class Scene3D {
     this._spurtSites = [];
     for (const b of bleeding) {
       if (b.pulsatile && b.destination === "external" && !b.controlled) {
-        const p = this._aimPos(b.region); if (p) this._spurtSites.push({ p, rate: b.rate_ml_min || 0 });
+        const p = this._aimPos(b.region);
+        // spurt particles live in world space (world gravity); project the body-local site out
+        if (p) this._spurtSites.push({ p: this.body.localToWorld(p.clone()), rate: b.rate_ml_min || 0 });
       }
     }
   }
@@ -445,12 +517,13 @@ export class Scene3D {
   }
 
   _aimPos(region) {
+    // returns body-LOCAL coordinates (markers are children of this.body, so they follow the pose)
     if (!region) return null;
     // nearest aim point by name, else by hull segment origin
     for (const a of this.aim) if (a.name === region) return new THREE.Vector3(a.origin[0], a.origin[1], Math.max(0.05, a.origin[2] * 0.15));
-    // approximate: use bone origin if the region maps to a bone
+    // approximate: use bone origin if the region maps to a bone (convert world -> body-local)
     const bone = this.bones[region];
-    if (bone) { const v = new THREE.Vector3(); bone.getWorldPosition(v); return v; }
+    if (bone) { const v = new THREE.Vector3(); bone.getWorldPosition(v); return this.body.worldToLocal(v); }
     return null;
   }
 
@@ -508,27 +581,43 @@ export class Scene3D {
         const ph = k.length; // stable per-bone phase offset so bones are not in lockstep
         if (shiverAmp) n += Math.sin(wShiver * this._t + ph) * shiverAmp * (distal ? 1.0 : 0.45);
         if (distal && adrAmp) n += Math.sin(wAdr * this._t + ph * 1.7) * adrAmp;
-        if (distal && myo) n += (Math.sin(wAdr * 0.5 * this._t + ph) ** 5) * 0.05 * myo; // sparse jerks
+        if (distal && myo) n += (Math.sin(2 * Math.PI * 1.3 * this._t + ph) ** 8) * 0.13 * myo; // sparse myoclonic jerks
       }
       const jk = (jerk && /arm|forearm|hand|thigh|shin|foot/.test(k)) ? jerk * Math.sin(k.length * 2.1) : 0;
       this.bones[k].rotation.set(sp.x + n + jk, sp.y + n * 0.4, sp.z + n * 0.7);
     }
 
     // breathing: expand the trunk skin capsules in AP (and a little laterally) so the chest rises
-    // and falls on its own, without the parent bone dragging the head and arms with it.
+    // and falls on its own, without the parent bone dragging the head and arms with it. The waveform
+    // follows the pattern: smooth tidal normally, sharp deep infrequent gasps when agonal/ataxic,
+    // and no chest motion at all during apnea.
     const phase = breathing.phase != null ? breathing.phase : 0;
     const exc = (breathing.sides && breathing.sides.length)
       ? (breathing.sides.reduce((a, s) => a + (s.excursion || 0), 0) / breathing.sides.length) : 0.3;
     const sb = Math.sin(2 * Math.PI * phase);
+    const pattern = (breathing.pattern || "").toLowerCase();
+    const apneic = (breathing.apnea_s || 0) > 3 || (breathing.rr || 0) < 2;
+    const agonal = pattern.indexOf("agonal") >= 0 || pattern.indexOf("ataxic") >= 0;
+    let wave, depth;
+    if (apneic) { wave = 0; depth = 0; }                               // apnea: chest still
+    else if (agonal) { wave = Math.max(0, sb) ** 3; depth = 0.17; }    // gasp: sharp, deep, rising only
+    else { wave = sb; depth = 0.10; }                                  // tidal
     for (const bm of this._breathMeshes) {
-      bm.mesh.scale.set(1 + 0.05 * exc * bm.k * sb, 1, 1 + 0.10 * exc * bm.k * sb);
+      bm.mesh.scale.set(1 + 0.5 * depth * exc * bm.k * wave, 1, 1 + depth * exc * bm.k * wave);
     }
 
     // eyes
     this._animEyes(f);
-    // face: jaw / lids handled in eyes; slack jaw tilts head down slightly
+    // face: slack jaw tilts the head back a little; the mouth opens with jaw slackness and gasps
     const face = f.face || {};
-    if (this.bones.head) this.bones.head.rotation.x += (face.slack_jaw || 0) * 0.12;
+    const slack = face.slack_jaw || 0;
+    if (this.bones.head) this.bones.head.rotation.x += slack * 0.12;
+    if (this.mouth) {
+      const gasp = apneic ? 0 : agonal ? Math.max(0, wave) : Math.max(0, sb) * 0.25;
+      const open = Math.min(1, slack * 0.8 + gasp);
+      this.mouth.mesh.scale.y = 0.22 + 1.7 * open;
+      this.mouth.group.position.y = this.mouth.baseY - 0.025 * open; // jaw descends as it opens
+    }
 
     // arterial spurt particles
     this._animSpurt(dt, f);
@@ -617,15 +706,17 @@ export class Scene3D {
     const hits = ray.intersectObjects(this.skinMeshes, false);
     if (!hits.length) return;
     const h = hits[0].point;
+    // aim points are in the body-local frame; bring the world hit there so posed bodies pick right
+    const hl = this.body.worldToLocal(h.clone());
     // nearest aim point by distance from hit to the aim ray (origin,dir)
     let best = null, bestD = 1e9;
     for (const a of this.aim) {
       const o = new THREE.Vector3(a.origin[0], a.origin[1], a.origin[2]);
       const d = new THREE.Vector3(a.dir[0], a.dir[1], a.dir[2]).normalize();
-      const w = h.clone().sub(o);
+      const w = hl.clone().sub(o);
       const t = w.dot(d);
       const closest = o.clone().addScaledVector(d, t);
-      const dist = closest.distanceTo(h);
+      const dist = closest.distanceTo(hl);
       if (dist < bestD) { bestD = dist; best = a; }
     }
     if (best) this._pickCb(best.name, h);
@@ -646,7 +737,7 @@ export class Scene3D {
     const dt = Math.min(0.05, ((now - (this._prev || now)) / 1000) || 0.016);
     this._prev = now;
     this.controls.update();
-    if (this.built) this._animate(dt, this._lastFrame);
+    if (this.built) { this._applyPose(dt); this._animate(dt, this._lastFrame); }
     this.renderer.render(this.scene, this.camera);
     this._fpsN = (this._fpsN || 0) + 1;
     if (!this._fpsT) this._fpsT = now;
@@ -655,9 +746,9 @@ export class Scene3D {
   }
 
   _disposeBody() {
-    if (this.rig) this.scene.remove(this.rig);
+    if (this.rig) this.body.remove(this.rig);
     this.bones = {}; this.internals = []; this.skinMeshes = []; this.skinMats = {};
-    this.eyeL = this.eyeR = null; this._springs = {};
+    this.eyeL = this.eyeR = null; this.mouth = null; this._springs = {};
     this._woundMeshes = []; this._breathMeshes = [];
     this.woundMarkers.clear(); this.deviceMarkers.clear(); this.volumes.clear();
     this.built = false;
