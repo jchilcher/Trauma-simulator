@@ -75,6 +75,21 @@ def test_catalog_is_data_driven():
     assert "thigh_R" in cat["regions"]
 
 
+def test_geometry_for_scene():
+    g = json.loads(Session().geometry())
+    assert len(g["hull"]) == 17
+    assert len(g["structures"]) > 300
+    assert g["aim_points"]
+    kinds = {s["kind"] for s in g["structures"]}
+    assert {"bone", "vessel", "nerve", "organ", "brain_region", "eye"}.issubset(kinds)
+    # every shape is a 7-tuple capsule [x1,y1,z1,x2,y2,z2,r]
+    for seg in g["hull"]:
+        assert seg["rig"]
+        for sh in seg["shapes"]:
+            assert len(sh) == 7
+    assert any(a["name"] == "thigh_R" or a["name"] == "chest_R" for a in g["aim_points"])
+
+
 def test_waveforms_bounds_and_continuity():
     s = Session(seed=1)
     _spawn_injure(s)

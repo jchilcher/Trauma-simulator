@@ -259,6 +259,9 @@ self.onmessage = (ev) => {
       case "catalog":
         post({ type: "catalog", catalog: JSON.parse(session.catalog()) });
         break;
+      case "geometry":
+        post({ type: "geometry", geometry: JSON.parse(session.geometry()) });
+        break;
       case "explain": {
         const r = JSON.parse(session.explain(m.patient_id, m.var, m.depth || 4));
         post({ type: "explain_result", patient_id: m.patient_id, result: r });

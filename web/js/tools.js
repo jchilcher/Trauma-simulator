@@ -89,6 +89,18 @@ export const Tools = {
     }
   },
 
+  // preload the injure or treat form with a region picked from the 3D body
+  targetRegion(tool, region) {
+    if (!this.cat) return;
+    if (tool === "injure") {
+      const sel = this.el.querySelector("#i_region");
+      if (sel && [...sel.options].some((o) => o.value === region)) sel.value = region;
+    } else if (tool === "treat") {
+      const sel = this.el.querySelector("#r_target");
+      if (sel && [...sel.options].some((o) => o.value === region)) sel.value = region;
+    }
+  },
+
   renderInjureParams() {
     const mech = this.el.querySelector("#i_mech").value;
     const box = this.el.querySelector("#i_params");

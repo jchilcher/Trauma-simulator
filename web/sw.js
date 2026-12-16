@@ -5,7 +5,7 @@
 // Bump CACHE when any precached file changes (the zip hash changes on every build), so old clients
 // fetch the new set and drop the stale one.
 
-const CACHE = "traumasim-v1";
+const CACHE = "traumasim-v2";
 
 const PRECACHE = [
   "./",
@@ -20,6 +20,8 @@ const PRECACHE = [
   "./js/panels.js",
   "./js/tools.js",
   "./js/timebar.js",
+  "./js/scene3d.js",
+  "./js/audio.js",
   "./assets/icon.svg",
   "./assets/manifest.json",
   "./py/traumasim.zip",
@@ -28,6 +30,8 @@ const PRECACHE = [
   "./vendor/pyodide/pyodide.asm.wasm",
   "./vendor/pyodide/python_stdlib.zip",
   "./vendor/pyodide/pyodide-lock.json",
+  "./vendor/three/three.module.js",
+  "./vendor/three/addons/controls/OrbitControls.js",
 ];
 
 self.addEventListener("install", (e) => {

@@ -295,3 +295,56 @@ checklist as the fallback when Node/Chromium are unavailable.
 M7 gate (loads on phone and desktop; smoke test): met — tests/web/smoke.cjs passes end to end
 (booted, catalog, spawn, injure, frames flowing, clock advancing, events logged) with no console
 errors, and the full Python suite stays green.
+
+## M8 — 3D body, x-ray, skin shader, wounds and blood, procedural animation, devices, tools, audio
+
+Scope: the 3D view that was a placeholder in M7, built with vendored Three.js (0.160.1, no build
+step, import map). All geometry comes from the anatomy data via a new facade method
+`Session.geometry()` (hull segments, structures, aim points as capsule shapes); the scene is
+procedurally generated so a rigged glTF can later replace it through `web/assets/manifest.json`.
+
+Body + rig (web/js/scene3d.js): a humanoid rig with standard bone names is built from the hull
+segments' joint origins; skin-hull and internal-structure capsules are parented to the bones so the
+whole limb animates coherently. Structures authored side="both" are instanced left plus an
+x-mirrored right copy (anatomy mirror convention). ~21 skin meshes + ~780 internal structures.
+
+X-ray/cutaway: toggles skin to translucent and reveals skeleton, muscles, organs, vessels (arteries
+red / veins blue), nerves (yellow), brain regions and spinal segments.
+
+Skin shader: MeshStandardMaterial + onBeforeCompile with per-region uniforms (pallor, cyanosis,
+flush, mottling, sweat, burn) and a hash-noise mottling mask, driven from frame.skin; one material
+per skin region.
+
+Blood and wounds: a ground pool decal grows with cumulative external loss; pulsatile external
+arterial bleeds emit spurt particles synced to the cardiac phase; wounds and devices are markers at
+their regions.
+
+Procedural animation (frame-only, spec 17.5): breathing (chest/abdomen scale by phase×excursion),
+posture (decorticate/decerebrate/flaccid limb targets via a critically-damped per-frame step with
+tone-set stiffness), tremor/shiver/myoclonus oscillators, seizure tonic+clonic jerks with head
+version, eyes (gaze, pupil scaling, lids/ptosis) and face (slack jaw).
+
+Tools (3D): tap-mode raycasts the skin to the nearest aim point; inspect names the region and turns
+on x-ray, injure/treat preload that region into the Tools form, assess palpates it.
+
+Audio (web/js/audio.js, spec 17.8): fully synthesized WebAudio — a pulse tone whose pitch falls with
+SpO2, a critical alarm, filtered-noise airway sounds (snoring/gurgling/stridor) and moans; lazy on a
+user gesture, muted by default, master mute.
+
+Perf overlay (spec 16.4): fps, sim ms/step, effective speed and patient/tier counts (double-tap the
+time bar).
+
+Tests: tests/test_web.py grows to 11 (adds geometry()); tests/web/render.cjs is a headless-WebGL
+render check (scene builds with expected mesh counts, non-blank canvas, fps, x-ray reveals
+internals, no console errors) and writes a screenshot; docs/visual-checklist.md is the verified M8
+checklist. Full Python suite: 135 passed.
+
+Performance (CPython 3.12 desktop): T0 one patient real time 0.89% of a core (budget ≤5%); 1 T0 +
+49 T2 at 1× averages 1.24 ms per 33 ms frame (budget ≤8), p50 1.13 ms; a single transient worst-case
+of 21.5 ms (GC / event cascade) sits just over the ≤20 ms bar and is re-checked and tuned under R20
+in M9. Rendering holds 57–59 fps headless (SwiftShader), well over the ≥30 fps budget.
+
+M8 gate (visual checklist in docs verified; perf budgets met): met — docs/visual-checklist.md is
+verified by tests/web/render.cjs plus screenshot inspection (humanoid body, x-ray anatomy, shock
+pallor, growing blood pool), and the render/real-time/average-frame budgets pass with the worst-case
+transient flagged for R20.

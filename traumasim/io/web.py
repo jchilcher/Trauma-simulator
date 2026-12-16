@@ -64,6 +64,35 @@ class Session:
             "t": self.world.t,
         })
 
+    def geometry(self) -> str:
+        """Static rest-pose geometry for the 3D scene (spec 17.4): the skin hull segments and the
+        internal structures, as capsule shapes ``[x1,y1,z1,x2,y2,z2,r]`` in the rig frame. Same for
+        every reference-rig patient, so the UI fetches it once and instances per patient."""
+        t = self._data.tables
+        hull = t["anatomy/hull"]
+        segs = []
+        for h in hull["segments"]:
+            segs.append({
+                "id": h["id"], "rig": h.get("rig", h["id"]), "shapes": h["shapes"],
+                "thermal": h.get("thermal", 0),
+            })
+        structs = []
+        for s in t["anatomy/structures"]["structures"]:
+            structs.append({
+                "id": s["id"], "kind": s["kind"], "region": s["region"], "side": s.get("side", "mid"),
+                "group": s.get("group", ""), "shapes": s["shapes"],
+            })
+        aim = []
+        for name, pt in t["anatomy/aim_points"]["points"].items():
+            aim.append({"name": name, "origin": pt["origin"], "dir": pt.get("dir", [0, 0, -1])})
+        return json.dumps({
+            "frame": hull.get("meta", {}).get("frame", ""),
+            "reference_height_m": hull.get("meta", {}).get("reference_height_m", 1.75),
+            "hull": segs,
+            "structures": structs,
+            "aim_points": aim,
+        })
+
     def catalog(self) -> str:
         """Menu contents for the UI tools, taken from the loaded data so they never drift."""
         t = self._data.tables
