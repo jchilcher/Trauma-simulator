@@ -64,6 +64,10 @@ def _vitals(p) -> dict:
         "cvp": round(cv.cvp, 1),
         "spo2": round(r.spo2, 3),
         "spo2_quality": round(r.spo2_quality, 2),
+        # a pulse oximeter needs a pulsatile peripheral signal: it drops out with no pulse (arrest,
+        # unless CPR is generating flow) or when peripheral perfusion is too poor to track (profound
+        # shock, a cold dead limb), rather than showing a stale number.
+        "spo2_valid": bool(r.spo2_quality >= 0.08 and (cv.pumping or cv.cpr_active)),
         "rr": round(r.rr, 1),
         "etco2": round(r.etco2, 1),
         "core_temp": round(p.thermal.core_c, 2),

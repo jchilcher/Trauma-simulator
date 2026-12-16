@@ -180,7 +180,11 @@ def step(p, w, dt: float) -> None:
     r.spo2_quality = qual
     tau = rt["spo2_tau_s"] * (1.0 + 1.5 * (1.0 - qual))
     r.spo2 += (r.sao2 - r.spo2) * (1.0 - math.exp(-dt / tau))
-    # end-tidal CO2: alveolar PCO2 diluted by alveolar dead space
+    # end-tidal CO2: alveolar PCO2 diluted by alveolar dead space, then scaled by pulmonary blood
+    # flow. With little or no cardiac output almost no CO2 is delivered to the alveoli, so EtCO2
+    # collapses toward zero even while the chest is still moving -- this is why EtCO2 tracks cardiac
+    # output, marks CPR quality and flags ROSC. At normal output the factor is ~1 (perfusion-
+    # independent); gq = qpf(1+k)/(qpf+k) so gq(1)=1 exactly and gq(0)=0.
     if r.vt > 1.0 and r.rr > 0.5:
         vda = r.dead_space - p.base.dead_space_ml
         if vda < 0.0:
@@ -191,6 +195,11 @@ def step(p, w, dt: float) -> None:
         f = 1.0 - vda / valv
         if f < 0.0:
             f = 0.0
-        r.etco2 = (pco2 - 2.0) * f
+        qpf = p.cv.q / p.cv.q0 if p.cv.q0 > 0.0 else 0.0
+        if qpf < 0.0:
+            qpf = 0.0
+        kq = rt["etco2_perfusion_k"]
+        gq = qpf * (1.0 + kq) / (qpf + kq) if (qpf + kq) > 0.0 else 0.0
+        r.etco2 = (pco2 - 2.0) * f * gq
     else:
         r.etco2 = 0.0

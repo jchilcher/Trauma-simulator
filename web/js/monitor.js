@@ -69,7 +69,8 @@ export class Monitor {
     const cells = [
       ["HR", fmt(v.hr, 0), alarm(v.hr, 50, 120, 40, 140)],
       ["BP", `${fmt(v.sbp,0)}/${fmt(v.dbp,0)}`, alarm(v.map, 65, 110, 55, 130)],
-      ["SpO₂", v.spo2 != null ? Math.round(v.spo2 * 100) + "%" : "—", alarm(v.spo2, 0.92, 1.01, 0.85, 1.01)],
+      ["SpO₂", v.spo2 != null && v.spo2_valid !== false ? Math.round(v.spo2 * 100) + "%" : "—",
+        v.spo2_valid === false ? "" : alarm(v.spo2, 0.92, 1.01, 0.85, 1.01)],
       ["RR", fmt(v.rr, 0), alarm(v.rr, 10, 24, 6, 34)],
       ["EtCO₂", fmt(v.etco2, 0), alarm(v.etco2, 30, 45, 20, 60)],
       ["Temp", fmt(v.core_temp, 1) + "°", alarm(v.core_temp, 35.5, 38.2, 34, 39.5)],

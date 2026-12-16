@@ -76,6 +76,7 @@ the range is noted. Nothing here is medical guidance.
 - Severinghaus JW, 1979. Simple, accurate equations for human blood O2 dissociation computations. *J Appl Physiol* 46:599-602. (saturation curve; Cardano inverse)
 - West JB, 2012. *Respiratory Physiology: The Essentials*, 9th ed. Lippincott. (alveolar gas equation, shunt and dead space)
 - Non-chemical drives (`stress_gain`, `shock_gain`, `nonchem_rate_gain`) are calibrated to the R2 windows: RR ~17 in class III and ~27 in class IV.
+- End-tidal CO2 is scaled by pulmonary blood flow (`etco2_perfusion_k` = 0.1), so it falls with cardiac output and reaches ~0 with no output: EtCO2 tracks pulmonary perfusion and is the standard monitor of CPR quality and the first sign of ROSC. Grmec S, 2001. *Intensive Care Med* 27:1241-1248; Sheak KR et al., 2015. *Resuscitation* 89:149-154 (EtCO2 vs cardiac output and CPR). The factor gq = qpf(1+k)/(qpf+k) is normalised so a normal output leaves EtCO2 perfusion-independent (gq(1)=1).
 
 ## Metabolism (data/physiology/metabolism.json)
 - Shibutani K, Komatsu T, Kubal K, et al., 1983. Critical level of oxygen delivery in anesthetized man. *Crit Care Med* 11:640-643. (~8 mL/kg/min)

@@ -67,6 +67,7 @@
  "patency_min_for_vent": 0.05,
  "spo2_tau_s": 12.0,
  "spo2_perfusion_ref": 0.3,
+ "etco2_perfusion_k": 0.1,
  "o2_devices": {
   "nasal_cannula": 0.35,
   "face_mask": 0.5,
