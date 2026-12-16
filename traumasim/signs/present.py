@@ -39,6 +39,7 @@ def present(p, w, detail: str) -> dict:
     f["skin"] = _skin(p)
     f["bleeding"] = _bleeding(p)
     f["wounds"] = _wounds(p)
+    f["damage"] = _damage(p)
     f["devices"] = _devices(p)
     f["face"] = _face(p)
     f["behavior"] = _behavior(p)
@@ -233,12 +234,56 @@ def _wounds(p) -> list:
     for wd in p.wounds:
         out.append({
             "id": wd.id,
+            "injury_id": wd.injury_id,
             "region": wd.region,
             "kind": wd.kind,
+            "mechanism": wd.mechanism,
             "size_mm": round(wd.size_mm, 1),
+            # entry/exit point and outward surface normal in the rig frame, so the renderer can
+            # seat the wound where the track actually pierces the skin and draw the track between
+            # an injury's entry and exit rather than a dot at the region centre.
+            "pos": [round(wd.px, 4), round(wd.py, 4), round(wd.pz, 4)],
+            "normal": [round(wd.nx, 4), round(wd.ny, 4), round(wd.nz, 4)],
+            "structures_hit": list(wd.structures_hit),
             "dressing": wd.dressing_state,
             "visible_bone": wd.visible_bone,
         })
+    return out
+
+
+def _damage(p) -> list:
+    """Injured internal structures for the x-ray overlay (display-only): fractures, organ-injury
+    grades, vessel transection and soft-tissue disruption, each with a 0..1 severity, so the 3D
+    view can highlight exactly where the damage is."""
+    out = []
+    body = getattr(p, "body", None)
+    if body is None:
+        return out
+    for s in body.structures.values():
+        frac = getattr(s, "fracture", 0) or 0
+        grade = getattr(s, "grade", 0) or 0
+        trans = bool(getattr(s, "transected", False))
+        integ = getattr(s, "integrity", 1.0)
+        if integ >= 0.999 and not frac and not grade and not trans:
+            continue
+        dtype = ""
+        sev = 0.0
+        if frac:
+            dtype = "open_fracture" if getattr(s, "open", False) else "fracture"
+            sev = min(1.0, 0.45 + 0.18 * frac)
+        if grade:
+            if not dtype:
+                dtype = "organ"
+            sev = max(sev, min(1.0, grade / 5.0))
+        if trans:
+            dtype = "transection"
+            sev = 1.0
+        if not dtype:
+            dtype = "contusion"
+            sev = min(1.0, 1.0 - integ)
+        if sev <= 0.02:
+            continue
+        out.append({"id": s.id, "kind": s.kind, "type": dtype, "severity": round(sev, 2)})
     return out
 
 

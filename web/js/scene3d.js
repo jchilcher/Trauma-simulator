@@ -86,11 +86,15 @@ export class Scene3D {
     this.internals = [];        // {mesh, kind}
     this.skinMeshes = [];       // for picking
     this.woundMarkers = new THREE.Group();
+    this.woundTracks = new THREE.Group(); // internal wound-track cylinders, shown in x-ray
     this.deviceMarkers = new THREE.Group();
     this.volumes = new THREE.Group(); // hematoma / pleural
     this.highlights = new THREE.Group(); // log->3D linking markers
     this.aim = [];
     this._woundMeshes = [];     // wound marker groups, for the emissive pulse
+    this._woundKey = null;      // rebuild surface wounds/tracks only when the wound set changes
+    this._dmgKey = null;        // re-apply x-ray damage highlight only when damage changes
+    this._dmgApplied = [];      // internals currently tinted as damaged (for cheap restore)
     this._breathMeshes = [];    // trunk skin capsules that expand with respiration
     this._springs = {};         // bone -> current euler {x,y,z}
     this._t = 0;
@@ -134,7 +138,7 @@ export class Scene3D {
     // volumes, highlight rings) so a single pose transform lays the whole casualty down together.
     // Ground, blood pool and the arterial spurt stay in world space (world gravity, fixed floor).
     this.body = new THREE.Group();
-    this.body.add(this.woundMarkers, this.deviceMarkers, this.volumes, this.highlights);
+    this.body.add(this.woundMarkers, this.woundTracks, this.deviceMarkers, this.volumes, this.highlights);
     this.scene.add(this.body);
     this._pose = "standing";               // current target pose (derived from the frame state)
     this._poseCur = { rx: 0, rz: 0, y: 0, z: 0 }; // lerped transform actually applied
@@ -225,6 +229,7 @@ export class Scene3D {
           const sh = mirror ? [-sh0[0], sh0[1], sh0[2], -sh0[3], sh0[4], sh0[5], sh0[6]] : sh0;
           const m = this._capsule(sh, mat, origin);
           m.visible = false; m.userData = { kind: st.kind, id: st.id };
+          if (m.material.emissive) m.material.userData.baseEmissive = m.material.emissive.getHex();
           bone.add(m); this.internals.push({ mesh: m, kind: st.kind, id: st.id });
         }
       }
@@ -237,8 +242,14 @@ export class Scene3D {
 
   clearTransient() {
     this._poolTarget = 0; this.pool.scale.setScalar(0.001); this.pool.material.opacity = 0;
-    this.woundMarkers.clear(); this.deviceMarkers.clear();
-    this._woundMeshes = [];
+    this.woundMarkers.clear(); this.woundTracks.clear(); this.deviceMarkers.clear();
+    this._woundMeshes = []; this._woundKey = null;
+    for (const it of this._dmgApplied) {
+      const m = it.mesh.material;
+      if (m.emissive) m.emissive.setHex(m.userData.baseEmissive || 0x000000);
+      m.emissiveIntensity = 1.0;
+    }
+    this._dmgApplied = []; this._dmgKey = null;
     this._spurtSites = [];
     this.clearHighlight();
   }
@@ -442,6 +453,7 @@ export class Scene3D {
     }
     for (const it of this.internals) it.mesh.visible = on;
     this.volumes.visible = on;
+    this.woundTracks.visible = on; // the track through the body reads only against the internals
   }
 
   // ---------------------------------------------------------------- frame
@@ -451,6 +463,7 @@ export class Scene3D {
     this._pose = this._displayPose(f); // stand while responsive; collapse as consciousness fails
     this._applySkin(f.skin || {});
     this._updateWounds(f.wounds || [], f.bleeding || []);
+    this._updateDamage(f.damage || []);
     this._updateDevices(f.devices || []);
     this._updatePool(f);
     if (this.hintEl) {
@@ -482,32 +495,27 @@ export class Scene3D {
   }
 
   _updateWounds(wounds, bleeding) {
-    this.woundMarkers.clear();
-    this._woundMeshes = [];
-    for (const w of wounds) {
-      const p = this._aimPos(w.region);
-      if (!p) continue;
-      // seat the marker just proud of the skin, biased toward the default (front) view so it reads
-      const out = p.clone().setY(0).normalize().multiplyScalar(0.03); out.z += 0.02;
-      p.add(out);
-      const burn = !!(w.kind && /burn/.test(w.kind));
-      const rad = Math.max(0.02, Math.min(0.042, (w.size_mm || 10) / 450));
-      const g = new THREE.Group();
-      g.position.copy(p);
-      // dark bruised/charred margin: a flat disc kept facing the camera
-      const halo = new THREE.Mesh(new THREE.CircleGeometry(rad * 2.0, 22),
-        new THREE.MeshBasicMaterial({ color: burn ? 0x120a06 : 0x400707, transparent: true,
-          opacity: 0.8, depthWrite: false }));
-      halo.renderOrder = 8;
-      // bright wound core
-      const core = new THREE.Mesh(new THREE.SphereGeometry(rad, 16, 12),
-        new THREE.MeshStandardMaterial({ color: burn ? 0x251007 : 0xc01818, roughness: 0.42,
-          emissive: burn ? 0x0a0402 : 0x7a0e0e, emissiveIntensity: 1.0 }));
-      core.renderOrder = 9;
-      g.add(halo, core);
-      g.userData = { core, halo, burn };
-      this.woundMarkers.add(g);
-      this._woundMeshes.push(g);
+    // Rebuild the surface wounds and internal tracks only when the wound set changes (cheap per
+    // frame, and avoids any flicker). Each wound is seated where its track actually pierces the
+    // skin (rig-frame pos = body-local, since the rig sits at the body origin) and oriented to the
+    // surface normal, styled by kind/mechanism so you can read entry vs exit vs slit vs charring.
+    const key = wounds.map((w) => `${w.id}:${w.kind}:${w.dressing}:${(w.size_mm || 0) | 0}`).join("|");
+    if (key !== this._woundKey) {
+      this._woundKey = key;
+      this.woundMarkers.clear();
+      this.woundTracks.clear();
+      this._woundMeshes = [];
+      const byInj = {};
+      for (const w of wounds) {
+        const pos = this._woundPos(w);
+        if (!pos) continue;
+        const g = this._surfaceWound(w, pos);
+        this.woundMarkers.add(g);
+        this._woundMeshes.push(g);
+        (byInj[w.injury_id] = byInj[w.injury_id] || []).push({ w, pos });
+      }
+      for (const inj in byInj) this._buildTrack(byInj[inj]);
+      this.woundTracks.visible = this.xray;
     }
     // arterial spurt from pulsatile external bleeds, synced to cardiac phase
     this._spurtSites = [];
@@ -518,6 +526,145 @@ export class Scene3D {
         if (p) this._spurtSites.push({ p: this.body.localToWorld(p.clone()), rate: b.rate_ml_min || 0 });
       }
     }
+  }
+
+  // body-local position of a wound: its true entry/exit point when the engine gives one, else the
+  // region aim point (both are already body-local, so no transform is needed).
+  _woundPos(w) {
+    const p = w.pos;
+    if (p && Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2]) > 1e-3) {
+      return new THREE.Vector3(p[0], p[1], p[2]);
+    }
+    return this._aimPos(w.region);
+  }
+
+  // deterministic 0..1 from an integer id, so irregular wounds don't jitter between frames
+  _hash01(n) {
+    const x = Math.sin((n + 1) * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  // A wound seated on the skin and oriented to the surface normal. Entry = small dark punched hole
+  // with an abrasion collar; exit = larger, ragged, bloodier; stab/laceration = a slit; burn = a
+  // dull charred patch; amputation = a broad raw stump face. A faint blood stain rings each one.
+  _surfaceWound(w, pos) {
+    const g = new THREE.Group();
+    const na = w.normal || [0, 0, 1];
+    const n = new THREE.Vector3(na[0], na[1], na[2]);
+    if (n.lengthSq() < 1e-6) n.set(0, 0, 1); else n.normalize();
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+    g.position.copy(pos).addScaledVector(n, 0.006); // seat just proud of the skin
+    const kind = w.kind || "entry";
+    const mech = w.mechanism || "";
+    const burn = /burn/.test(kind);
+    const isExit = kind === "exit";
+    const isSlit = kind === "laceration" && /stab|blade|knife/.test(mech);
+    const isAmp = kind === "amputation";
+    const sizeM = Math.max(0.011, Math.min(0.055, (w.size_mm || 8) / 1000));
+    const rot = this._hash01(w.id) * Math.PI;
+
+    // blood soak (skipped for a dry charred burn)
+    if (!burn) {
+      const stainR = sizeM * (isAmp ? 3.4 : isExit ? 3.0 : 2.2);
+      const stain = new THREE.Mesh(new THREE.CircleGeometry(stainR, 22),
+        new THREE.MeshBasicMaterial({ color: 0x5a0909, transparent: true, opacity: 0.4, depthWrite: false }));
+      stain.position.z = 0.0006; stain.rotation.z = rot; stain.renderOrder = 7;
+      g.add(stain);
+    }
+    // abrasion / bruise / char collar hugging the wound
+    const collar = new THREE.Mesh(new THREE.RingGeometry(sizeM * 0.85, sizeM * (isExit ? 1.7 : 1.45), 22),
+      new THREE.MeshBasicMaterial({ color: burn ? 0x180d05 : 0x3a1310, transparent: true,
+        opacity: 0.85, depthWrite: false }));
+    collar.position.z = 0.0016; collar.renderOrder = 8;
+    g.add(collar);
+    // wound bed
+    let bed;
+    if (isSlit) {
+      bed = new THREE.Mesh(new THREE.CircleGeometry(sizeM, 18),
+        new THREE.MeshStandardMaterial({ color: 0x5a0c0c, roughness: 0.34, emissive: 0x2a0505, emissiveIntensity: 0.5 }));
+      bed.scale.set(0.32, 1.9, 1); bed.rotation.z = rot;
+    } else if (isAmp) {
+      bed = new THREE.Mesh(new THREE.CircleGeometry(sizeM * 1.4, 11),
+        new THREE.MeshStandardMaterial({ color: 0x4a0808, roughness: 0.42, emissive: 0x220303, emissiveIntensity: 0.5 }));
+      bed.rotation.z = rot;
+    } else {
+      // round hole; the exit is larger and irregular (coarse ngon, slightly squashed)
+      bed = new THREE.Mesh(new THREE.CircleGeometry(sizeM * (isExit ? 1.55 : 1.0), isExit ? 8 : 18),
+        new THREE.MeshStandardMaterial({ color: burn ? 0x241106 : (isExit ? 0x6a0e0e : 0x3a0606),
+          roughness: burn ? 0.92 : 0.3, emissive: burn ? 0x0a0402 : 0x330606, emissiveIntensity: burn ? 0.0 : 0.55 }));
+      bed.rotation.z = rot;
+      if (isExit) bed.scale.set(1.0, 0.82 + 0.3 * this._hash01(w.id + 7), 1);
+    }
+    bed.position.z = 0.003; bed.renderOrder = 9;
+    g.add(bed);
+    g.userData = { core: bed, burn };
+    return g;
+  }
+
+  // The internal wound track for one injury: a translucent cylinder from entry to exit (shown in
+  // x-ray). A blade / entry-only wound gets a short stub driven inward along its normal.
+  _buildTrack(ws) {
+    let a, b;
+    if (ws.length >= 2) {
+      const entry = ws.find((x) => x.w.kind !== "exit") || ws[0];
+      const exit = ws.find((x) => x.w.kind === "exit") || ws[ws.length - 1];
+      a = entry.pos; b = exit.pos;
+    } else {
+      const w = ws[0].w; a = ws[0].pos;
+      const n = new THREE.Vector3(...(w.normal || [0, 0, 1]));
+      if (n.lengthSq() < 1e-6) n.set(0, 0, 1); else n.normalize();
+      const depth = Math.max(0.05, Math.min(0.28, (w.size_mm || 10) / 70));
+      b = a.clone().addScaledVector(n, -depth);
+    }
+    const dir = b.clone().sub(a);
+    const len = dir.length();
+    if (len < 1e-4) return;
+    const cyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.01, 0.01, len, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe24a, transparent: true, opacity: 0.85,
+        depthTest: false, side: THREE.DoubleSide })); // bright yellow, drawn over internals so the
+    // bullet path reads even when it runs away from the camera through dark-red organs
+    cyl.position.copy(a).addScaledVector(dir, 0.5);
+    cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    cyl.renderOrder = 12;
+    this.woundTracks.add(cyl);
+  }
+
+  // Highlight injured internal structures in x-ray by tinting each damaged structure's own material
+  // (every structure has its own material instance) emissive, scaled by severity, coloured by what
+  // it is: bone fractures glow warm, vessels and organs red, nerves yellow. Restores on change.
+  _updateDamage(damage) {
+    const key = damage.map((d) => `${d.id}:${d.severity}`).join("|");
+    if (key === this._dmgKey) return;
+    this._dmgKey = key;
+    for (const it of this._dmgApplied) {
+      const m = it.mesh.material;
+      if (m.emissive) m.emissive.setHex(m.userData.baseEmissive || 0x000000);
+      m.emissiveIntensity = 1.0;
+    }
+    this._dmgApplied = [];
+    const byId = {};
+    for (const d of damage) if (!byId[d.id] || d.severity > byId[d.id].severity) byId[d.id] = d;
+    for (const it of this.internals) {
+      const d = byId[it.id];
+      if (!d || d.severity < 0.12) continue;
+      const m = it.mesh.material;
+      if (!m.emissive) continue;
+      m.emissive.setHex(this._damageColor(it.kind, d.type));
+      m.emissiveIntensity = 0.5 + 1.7 * d.severity;
+      this._dmgApplied.push(it);
+    }
+  }
+
+  _damageColor(kind, type) {
+    // chosen for contrast against each structure's own base colour in x-ray: a cracked (pale) bone
+    // glows hot orange, a severed vessel magenta, damaged organs red, nerves yellow.
+    if (type === "fracture" || type === "open_fracture" || kind === "bone") return 0xff5a1e;
+    if (type === "transection") return 0xff3cc8;
+    if (kind === "vessel") return 0xff2222;
+    if (kind === "nerve") return 0xf2e24a;
+    if (kind === "spinal_segment") return 0xb98cff;
+    return 0xff3a28; // organ / soft tissue
   }
 
   _updateDevices(devices) {
@@ -627,12 +774,11 @@ export class Scene3D {
     // arterial spurt particles
     this._animSpurt(dt, f);
 
-    // wound markers: a slow emissive pulse draws the eye, and the flat halo faces the camera
+    // wound beds: a faint wet-sheen pulse so a fresh wound is findable without glowing like a beacon
     if (this._woundMeshes.length) {
-      const pulse = 0.7 + 0.45 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 1.1 * this._t));
+      const pulse = 0.4 + 0.28 * (0.5 + 0.5 * Math.sin(2 * Math.PI * 0.9 * this._t));
       for (const g of this._woundMeshes) {
-        g.userData.halo.quaternion.copy(this.camera.quaternion);
-        if (!g.userData.burn) g.userData.core.material.emissiveIntensity = pulse;
+        if (g.userData.core && !g.userData.burn) g.userData.core.material.emissiveIntensity = pulse;
       }
     }
 
@@ -755,7 +901,8 @@ export class Scene3D {
     this.bones = {}; this.internals = []; this.skinMeshes = []; this.skinMats = {};
     this.eyeL = this.eyeR = null; this.mouth = null; this._springs = {};
     this._woundMeshes = []; this._breathMeshes = [];
-    this.woundMarkers.clear(); this.deviceMarkers.clear(); this.volumes.clear();
+    this._dmgApplied = []; this._dmgKey = null; this._woundKey = null;
+    this.woundMarkers.clear(); this.woundTracks.clear(); this.deviceMarkers.clear(); this.volumes.clear();
     this.built = false;
   }
 }
