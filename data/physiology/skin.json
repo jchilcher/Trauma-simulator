@@ -1,10 +1,11 @@
 {
- "_note": "Per-region skin appearance (spec 11.5), recomputed at the thermal cadence. Cyanosis appears when capillary deoxygenated haemoglobin exceeds roughly 5 g/dL (so it is masked by anaemia); pallor is vasoconstriction scaled by anaemia; mottling marks severe shock and shows at the knees first; flush is cutaneous vasodilation. Capillary refill lengthens with vasoconstriction and cold. Label cutoffs are for log/display only. See SOURCES.md.",
+ "_note": "Per-region skin appearance (spec 11.5), recomputed at the thermal cadence. Cyanosis appears when capillary deoxygenated haemoglobin exceeds roughly 5 g/dL (so it is masked by anaemia). It has two sources: central cyanosis from arterial desaturation (low SaO2), which shows everywhere including the lips and trunk, and peripheral/acral cyanosis from sluggish capillary flow (cold or shock vasoconstriction) at a normal SaO2, which is weighted to the extremities by cyanosis_stasis_region so a cool but well-oxygenated patient does not read as centrally blue. Perfusion for colour and capillary refill is judged against the thermoneutral resting skin blood flow (thermal sbf0_frac), not the maximal flow. Pallor is vasoconstriction scaled by anaemia; mottling marks severe shock and shows at the knees first; flush is cutaneous vasodilation. Capillary refill lengthens with vasoconstriction and cold. Label cutoffs are for log/display only. See SOURCES.md.",
  "seg_names": ["head", "trunk", "arm_L", "arm_R", "leg_L", "leg_R"],
  "cyanosis_deoxy_g_dl": 5.0,
  "cyanosis_scale_g_dl": 3.0,
  "extraction_at_rest": 0.25,
  "extraction_stasis_gain": 0.5,
+ "cyanosis_stasis_region": [0.25, 0.1, 0.7, 0.7, 0.9, 0.9],
  "pallor_anemia_hb": 9.0,
  "mottle_lactate": 4.0,
  "mottle_scale": 6.0,

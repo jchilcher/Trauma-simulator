@@ -30,7 +30,9 @@ def step(p, w, dt: float) -> None:
     sao2 = p.resp.sao2
     hb = b.hb
     lactate = b.lactate
-    sbf_max = w.data.t("physiology/thermal")["sbf_max_frac"]
+    _thd = w.data.t("physiology/thermal")
+    sbf_max = _thd["sbf_max_frac"]
+    sbf0 = _thd["sbf0_frac"]  # thermoneutral resting skin blood flow; the reference for "normal pink"
     piloerection = p.autonomic.piloerection
     cordf = p.neuro.cord_region if p.neuro.cord_region else None
 
@@ -50,9 +52,18 @@ def step(p, w, dt: float) -> None:
         perf = _c01(perf)
         sk.perfusion = perf
         sk.temp_c = th.shell[i]
+        # perfusion relative to the thermoneutral resting flow: 1.0 = normally pink, below 1 =
+        # stagnant/vasoconstricted. Skin colour and capillary refill are judged against resting
+        # flow, not the maximal (heat-vasodilated) flow that `perf` is a fraction of -- otherwise a
+        # normal resting patient (sbf ~ sbf0) reads as pale and cyanotic.
+        perf_rest = _c01(perf / sbf0) if sbf0 > 0.0 else perf
 
-        # cyanosis: capillary deoxyhaemoglobin above threshold (masked by anaemia)
-        extract = sd["extraction_at_rest"] + sd["extraction_stasis_gain"] * (1.0 - perf)
+        # cyanosis: capillary deoxyhaemoglobin above threshold (masked by anaemia). The baseline a-v
+        # extraction and the arterial saturation give the central component (shows everywhere); the
+        # stasis component from sluggish flow is weighted to the extremities (acral/peripheral
+        # cyanosis), so thermoneutral vasoconstriction at a normal SaO2 does not turn the trunk blue.
+        extract = sd["extraction_at_rest"] + (
+            sd["extraction_stasis_gain"] * (1.0 - perf_rest) * sd["cyanosis_stasis_region"][i])
         if extract > 0.9:
             extract = 0.9
         cap_sat = sao2 * (1.0 - extract)
@@ -60,7 +71,7 @@ def step(p, w, dt: float) -> None:
         sk.cyanosis = _c01((deoxy - sd["cyanosis_deoxy_g_dl"]) / sd["cyanosis_scale_g_dl"])
 
         # pallor: vasoconstriction, worse when anaemic
-        pallor = 1.0 - perf
+        pallor = 1.0 - perf_rest
         if hb < sd["pallor_anemia_hb"]:
             pallor = pallor + (1.0 - pallor) * (sd["pallor_anemia_hb"] - hb) / sd["pallor_anemia_hb"]
         sk.pallor = _c01(pallor)
@@ -97,7 +108,7 @@ def step(p, w, dt: float) -> None:
         sk.wetness = _c01(wet)
 
         # capillary refill time
-        crt = sd["crt_base_s"] * (1.0 + sd["crt_perfusion_gain"] * (1.0 - perf))
+        crt = sd["crt_base_s"] * (1.0 + sd["crt_perfusion_gain"] * (1.0 - perf_rest))
         if th.shell[i] < sd["crt_cold_c"]:
             crt *= 1.0 + sd["crt_cold_gain"] * (sd["crt_cold_c"] - th.shell[i])
         if crt > sd["crt_max_s"]:
