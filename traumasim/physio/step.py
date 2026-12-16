@@ -55,6 +55,7 @@ def step_patient(p, w, mode: int, dt_fast: float, do_resp: bool, dt_resp: float,
         blood.derive(p, w)
     # 4. circulation
     if fast:
+        neuro.posture_step(p, w)  # stand/collapse by consciousness -> hydrostatic load on circulation
         circulation.update_autoregulation(p, w, dtc)
         hemorrhage.update_pericardium(p, w)
         v_before = blood.volume(p)

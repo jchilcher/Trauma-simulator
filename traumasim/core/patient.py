@@ -749,6 +749,8 @@ class Patient:
     tier_requested: int = 2
     demoted_t: float = -100.0
     pose: int = 0
+    posture_placed: bool = False  # True once a command/intervention sets the pose explicitly;
+    # otherwise posture follows consciousness (stand while responsive, collapse when incapacitated)
     body: BodyGraph = field(default_factory=BodyGraph)
     cv: Cardio = field(default_factory=Cardio)
     blood: Blood = field(default_factory=Blood)

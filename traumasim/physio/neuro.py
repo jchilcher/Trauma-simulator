@@ -265,6 +265,30 @@ def gcs_step(p, w) -> None:
     n.airway_at_risk = n.gcs_e + n.gcs_v + n.gcs_m <= g["airway_risk_gcs"]
 
 
+def posture_step(p, w) -> None:
+    """An upright casualty collapses when consciousness fails. One-way only: the engine never
+    stands a patient up -- being upright is an initial condition (how the casualty was when
+    injured) or an operator action, never something physiology produces. Standing loads the
+    circulation's hydrostatic column (orthostatic drop in cerebral perfusion, venous pooling in
+    the legs), so a hypovolaemic casualty faints and goes down -- which then relieves the
+    orthostatic load -- rather than standing and talking while they exsanguinate. Modelling the
+    collapse as a one-way latch (never auto-standing again) is what keeps it from oscillating:
+    once down, lying flat recovers cerebral perfusion but the casualty stays down. Uses the
+    previous step's consciousness (set before circulation runs). An explicit set_pose/move_patient
+    (posture_placed) is respected and not overridden."""
+    from traumasim.core.enums import Pose, LifeStatus, AVPU
+    if p.posture_placed:
+        return
+    if p.pose != int(Pose.STANDING):
+        return
+    n = p.neuro
+    gcs = n.gcs_e + n.gcs_v + n.gcs_m
+    arrested = p.status != LifeStatus.ALIVE
+    # collapse when consciousness fails (faint / can't hold posture) or on arrest
+    if arrested or n.avpu >= AVPU.P or gcs <= 8 or n.level >= 3:
+        p.pose = int(Pose.SUPINE)
+
+
 def consciousness_step(p, w, dt: float) -> None:
     nt = w.data.t("thresholds/neuro")
     n = p.neuro

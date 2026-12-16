@@ -376,6 +376,7 @@ def apply_effect(p, w, dev: Device, e: dict, ok: bool, sm: dict) -> None:
     if k == "set_pose":
         from traumasim.core.enums import Pose
         p.pose = getattr(Pose, e.get("pose", "RECOVERY").upper(), p.pose)
+        p.posture_placed = True
         dev.outcome = "repositioned (%s)" % e.get("pose", "recovery")
         return
     if k == "pleural_vent":

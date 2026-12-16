@@ -25,6 +25,11 @@ def apply_command(w, cmd: Command) -> int:
             if pid >= w.next_patient_id:
                 w.next_patient_id = pid + 1
             p = create_patient(w, pid, template, prm.get("demographics", {}))
+            if "pose" in prm:
+                # The spawn pose is an initial condition (how the casualty was
+                # standing/lying when injured), not an operator placement, so it
+                # does NOT lock out the autonomic collapse-on-syncope below.
+                p.pose = int(prm["pose"])
             w.patients[pid] = p
             w.order.append(pid)
             w.order.sort()
@@ -111,6 +116,7 @@ def apply_command(w, cmd: Command) -> int:
         if p is None:
             return ERR_UNKNOWN_PATIENT
         p.pose = int(prm.get("pose", 0))
+        p.posture_placed = True
         return OK
     if t == "move_patient":
         p = w.patients.get(cmd.patient_id)
@@ -122,6 +128,7 @@ def apply_command(w, cmd: Command) -> int:
         move_type = str(prm.get("move", prm.get("type", "roll")))
         if "pose" in prm:
             p.pose = int(prm["pose"])
+            p.posture_placed = True
         handling.move(p, w, move_type)
         w.touched_t[p.id] = w.t
         return OK

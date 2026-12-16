@@ -53,8 +53,11 @@ export const Tools = {
     this.el.querySelector("#i_mech").addEventListener("change", () => this.renderInjureParams());
 
     const send = (cmd) => this.ctx.send({ type: "command", cmd });
+    // Spawn standing (pose 4): an alert casualty is on their feet. The engine collapses
+    // them to supine when they lose consciousness (orthostatic syncope), so a femoral bleed
+    // drops them instead of leaving them standing and talking while they exsanguinate.
     this.el.querySelector("#t_spawn").addEventListener("click", () =>
-      send({ type: "spawn", params: { template: val("#t_tmpl") } }));
+      send({ type: "spawn", params: { template: val("#t_tmpl"), pose: 4 } }));
 
     this.el.querySelector("#t_injure").addEventListener("click", () => {
       const pid = this.ctx.getFocus(); if (pid < 0) return this.ctx.toast("Spawn and focus a patient first");

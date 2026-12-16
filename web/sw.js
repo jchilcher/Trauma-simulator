@@ -5,7 +5,7 @@
 // Bump CACHE when any precached file changes (the zip hash changes on every build), so old clients
 // fetch the new set and drop the stale one.
 
-const CACHE = "traumasim-v10";
+const CACHE = "traumasim-v11";
 
 const PRECACHE = [
   "./",

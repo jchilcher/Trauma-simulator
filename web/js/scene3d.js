@@ -303,8 +303,10 @@ export class Scene3D {
   // watch them go down as consciousness fails. An explicit placement (recovery/prone/seated, e.g.
   // after an intervention) is honoured as-is.
   _displayPose(f) {
-    const pose = f.pose || "supine";
-    if (pose === "recovery" || pose === "prone" || pose === "sitting") return pose;
+    // the engine now drives posture (a casualty collapses supine when consciousness fails; it is
+    // a one-way latch, so they stay down) and the hydrostatic column loads the circulation; just
+    // mirror it here, falling back to the old consciousness heuristic only for a pose-less frame.
+    if (f.pose) return f.pose;
     const avpu = (f.avpu || "A").toUpperCase();
     const gcs = f.gcs && f.gcs.total != null ? f.gcs.total : 15;
     const down = (f.status || 0) !== 0 || avpu === "P" || avpu === "U" || gcs <= 8;
@@ -460,7 +462,7 @@ export class Scene3D {
   setFrame(f) {
     this._lastFrame = f;
     if (!this.built || !f || !f.vitals) return;
-    this._pose = this._displayPose(f); // stand while responsive; collapse as consciousness fails
+    this._pose = this._displayPose(f); // engine posture: upright until consciousness fails, then down
     this._applySkin(f.skin || {});
     this._updateWounds(f.wounds || [], f.bleeding || []);
     this._updateDamage(f.damage || []);
