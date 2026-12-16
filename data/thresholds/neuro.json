@@ -183,5 +183,11 @@
   "cbf_below": 0.25,
   "max_s": 30.0
  },
- "orthostatic_faint_cbf": 0.6
+ "orthostatic_faint_cbf": 0.6,
+ "stand_leg_power": 0.35,
+ "cerebral_supply": {
+  "w_carotid": 0.4,
+  "w_vertebral": 0.1,
+  "collateral_k": 0.7
+ }
 }

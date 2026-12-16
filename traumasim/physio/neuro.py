@@ -80,6 +80,40 @@ def concussion_step(p, w, dt: float) -> None:
         n.concussion *= math.exp(-dt / (nt["decay_tau_min"] * 60.0))
 
 
+def _patency(p, sid: str) -> float:
+    """How much of a vessel's lumen still carries flow: 0 if transected, else 1 - lumen_damage."""
+    s = p.body.structures.get(sid)
+    if s is None:
+        return 1.0  # not modelled on this body -> treat as intact, never as an occlusion
+    if s.transected:
+        return 0.0
+    ld = s.lumen_damage
+    return 0.0 if ld >= 1.0 else (1.0 - ld)
+
+
+def cerebral_supply_frac(p, cs: dict) -> float:
+    """Fraction of cerebral arterial inflow still reaching the brain, given damage to the supply
+    conduits. The brain is fed by the two internal carotids (anterior, ~80% between them) and the
+    two vertebrals (posterior, ~20%); the external carotid supplies the face, not the brain, so it
+    does not count. Each internal-carotid conduit is only as patent as the common carotid feeding
+    it. The circle of Willis cross-fills from whatever remains, so a single patent vessel still
+    perfuses more than its own territory -- but acute traumatic loss gives limited collateral, so
+    cutting the supply still craters flow. With every conduit severed the brain gets nothing and
+    dies within seconds, which is why a slug through the neck drops the casualty at once rather than
+    leaving them standing while the carotids are modelled as a mere external bleed."""
+    ant_l = _patency(p, "common_carotid_L") * _patency(p, "internal_carotid_L")
+    ant_r = _patency(p, "common_carotid_R") * _patency(p, "internal_carotid_R")
+    post_l = _patency(p, "vertebral_artery_L")
+    post_r = _patency(p, "vertebral_artery_R")
+    wc = cs["w_carotid"]
+    wv = cs["w_vertebral"]
+    raw = wc * (ant_l + ant_r) + wv * (post_l + post_r)
+    if raw > 1.0:
+        raw = 1.0
+    sup = raw * (1.0 + cs["collateral_k"] * (1.0 - raw))
+    return 1.0 if sup > 1.0 else (0.0 if sup < 0.0 else sup)
+
+
 def regions_step(p, w, dt: float) -> None:
     nt = w.data.t("thresholds/neuro")
     n = p.neuro
@@ -90,6 +124,10 @@ def regions_step(p, w, dt: float) -> None:
     cbf = cv.flows[bi] / q0b if q0b > 0.0 else 1.0
     if cbf < 0.0:
         cbf = 0.0
+    # gate cerebral flow by the patency of the arteries that actually feed the brain: the circulation
+    # solve perfuses the brain region from the general arterial tree and does not know the carotids
+    # or vertebrals have been cut, so without this a neck wound that severs them leaves cbf intact.
+    cbf *= cerebral_supply_frac(p, nt["cerebral_supply"])
     n.cbf_frac = cbf
     n.cpp = cv.map - n.icp
     ca0 = p.metabolic.cao2_0
@@ -290,9 +328,14 @@ def posture_step(p, w) -> None:
     n = p.neuro
     gcs = n.gcs_e + n.gcs_v + n.gcs_m
     arrested = p.status != LifeStatus.ALIVE
-    faint_cbf = w.data.t("thresholds/neuro")["orthostatic_faint_cbf"]
-    # collapse on arrest, on failing consciousness, or on acute orthostatic hypoperfusion (faint)
-    if arrested or n.avpu >= AVPU.P or gcs <= 8 or n.level >= 3 or n.cbf_frac < faint_cbf:
+    nt = w.data.t("thresholds/neuro")
+    faint_cbf = nt["orthostatic_faint_cbf"]
+    # a casualty who cannot bear weight (paralysed or both legs disabled -- e.g. a high cord injury,
+    # bilateral femur fractures) cannot stand, even while fully conscious. limb_power is [arm_L,
+    # arm_R, leg_L, leg_R]; guard the first step before it is populated.
+    legs_gone = len(n.limb_power) >= 4 and max(n.limb_power[2], n.limb_power[3]) < nt["stand_leg_power"]
+    # collapse on arrest, failing consciousness, acute orthostatic hypoperfusion (faint), or paralysis
+    if arrested or n.avpu >= AVPU.P or gcs <= 8 or n.level >= 3 or n.cbf_frac < faint_cbf or legs_gone:
         p.pose = int(Pose.SUPINE)
 
 

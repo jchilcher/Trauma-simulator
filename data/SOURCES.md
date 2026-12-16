@@ -89,6 +89,8 @@ the range is noted. Nothing here is medical guidance.
 - Astrup J, Siesjo BK, Symon L, 1981. Thresholds in cerebral ischemia - the ischemic penumbra. *Stroke* 12:723-725. (function fails before structure: per-kind O2 thresholds)
 - Teasdale G, Jennett B, 1974. Assessment of coma and impaired consciousness. A practical scale. *Lancet* 2:81-84. (GCS components; `gcs_by_level`)
 - Rhythm hazards (PEA below MAP 30, PEA and VF decay to asystole, ROSC from PEA) are sandbox rates chosen to give arrest within ~1-2 min of profound hypotension and asystole within minutes without CPR.
+- Cerebral arterial supply split (`cerebral_supply`): the internal carotids carry ~70-80% of cerebral blood flow and the vertebrobasilar system ~20-30% (Zarrinkoob L, et al., 2015, *J Cereb Blood Flow Metab* 35:648-654), so each internal carotid is weighted 0.40 and each vertebral 0.10. The circle of Willis lets patent vessels cross-fill (`collateral_k`), but acute traumatic occlusion recruits collateral poorly and an incomplete circle is common (Liebeskind DS, 2003, *Stroke* 34:2279-2284), so the boost is partial and severing all four conduits drops cerebral flow to zero.
+- Orthostatic syncope threshold (`orthostatic_faint_cbf`=0.60): fainting occurs when cerebral blood flow falls to roughly half to two-thirds of baseline, i.e. CBF velocity drops ~40-50% at the point of syncope (van Lieshout JJ, et al., 2003, *J Appl Physiol* 94:833-848).
 
 ## Intracranial dynamics (data/physiology/intracranial.json)
 - Marmarou A, Shulman K, Rosende RM, 1978. A nonlinear analysis of the cerebrospinal fluid system and intracranial pressure dynamics. *J Neurosurg* 48:332-344. (exponential pressure-volume relation, pressure-volume index)
