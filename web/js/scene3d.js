@@ -136,7 +136,7 @@ export class Scene3D {
     this.body = new THREE.Group();
     this.body.add(this.woundMarkers, this.deviceMarkers, this.volumes, this.highlights);
     this.scene.add(this.body);
-    this._pose = "supine";                 // current target pose (from the frame)
+    this._pose = "standing";               // current target pose (derived from the frame state)
     this._poseCur = { rx: 0, rz: 0, y: 0, z: 0 }; // lerped transform actually applied
     this._poseKey = null;                  // last applied pose, to detect category changes
     this._camRamp = 0;                     // >0 while a pose change re-frames the camera
@@ -286,7 +286,21 @@ export class Scene3D {
     this.controls.update();
   }
 
-  // Lay the body out according to the gross pose, lerping so a collapse reads as the patient going
+  // Choose the displayed body pose from the patient's state rather than the engine's gross pose
+  // field (which defaults to supine for every casualty): the patient stands while alert or voice-
+  // responsive and collapses when only pain-responsive, unresponsive, arrested or dead -- so you
+  // watch them go down as consciousness fails. An explicit placement (recovery/prone/seated, e.g.
+  // after an intervention) is honoured as-is.
+  _displayPose(f) {
+    const pose = f.pose || "supine";
+    if (pose === "recovery" || pose === "prone" || pose === "sitting") return pose;
+    const avpu = (f.avpu || "A").toUpperCase();
+    const gcs = f.gcs && f.gcs.total != null ? f.gcs.total : 15;
+    const down = (f.status || 0) !== 0 || avpu === "P" || avpu === "U" || gcs <= 8;
+    return down ? "supine" : "standing";
+  }
+
+  // Lay the body out according to the chosen pose, lerping so a collapse reads as the patient going
   // down rather than snapping flat, and re-frame the camera when the pose crosses upright<->lying.
   _applyPose(dt) {
     const tgt = POSE_XFORM[this._pose] || POSE_XFORM.standing;
@@ -434,14 +448,14 @@ export class Scene3D {
   setFrame(f) {
     this._lastFrame = f;
     if (!this.built || !f || !f.vitals) return;
-    if (f.pose && POSE_XFORM[f.pose]) this._pose = f.pose; // lay the casualty out per gross pose
+    this._pose = this._displayPose(f); // stand while responsive; collapse as consciousness fails
     this._applySkin(f.skin || {});
     this._updateWounds(f.wounds || [], f.bleeding || []);
     this._updateDevices(f.devices || []);
     this._updatePool(f);
     if (this.hintEl) {
       const v = f.vitals;
-      this.hintEl.textContent = `#${f.patient_id} ${f.status_label || ""} · ${f.pose || ""}` +
+      this.hintEl.textContent = `#${f.patient_id} ${f.status_label || ""} · ${this._pose}` +
         (this.xray ? " · x-ray" : "");
     }
   }
@@ -577,11 +591,13 @@ export class Scene3D {
       const sp = this._springs[k];
       let n = 0;
       if (k !== "hips") {
-        const distal = /hand|forearm|foot|shin/.test(k);
+        // fine involuntary motion lives only in the hands and feet, so the forearms and shins (the
+        // long visible segments) stay still; shiver is the one whole-body motion, and only when cold.
+        const acral = /hand|foot/.test(k);
         const ph = k.length; // stable per-bone phase offset so bones are not in lockstep
-        if (shiverAmp) n += Math.sin(wShiver * this._t + ph) * shiverAmp * (distal ? 1.0 : 0.45);
-        if (distal && adrAmp) n += Math.sin(wAdr * this._t + ph * 1.7) * adrAmp;
-        if (distal && myo) n += (Math.sin(2 * Math.PI * 1.3 * this._t + ph) ** 8) * 0.13 * myo; // sparse myoclonic jerks
+        if (shiverAmp) n += Math.sin(wShiver * this._t + ph) * shiverAmp * (acral ? 1.0 : 0.4);
+        if (acral && adrAmp) n += Math.sin(wAdr * this._t + ph * 1.7) * adrAmp;
+        if (acral && myo) n += (Math.sin(2 * Math.PI * 0.8 * this._t + ph) ** 8) * 0.10 * myo; // sparse myoclonic twitch
       }
       const jk = (jerk && /arm|forearm|hand|thigh|shin|foot/.test(k)) ? jerk * Math.sin(k.length * 2.1) : 0;
       this.bones[k].rotation.set(sp.x + n + jk, sp.y + n * 0.4, sp.z + n * 0.7);
