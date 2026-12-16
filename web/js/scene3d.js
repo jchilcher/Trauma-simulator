@@ -574,31 +574,20 @@ export class Scene3D {
       for (const ax of ["x", "y", "z"]) sp[ax] += (tg[ax] - sp[ax]) * Math.min(1, stiff * dt);
     }
 
-    // Involuntary motion. A resting, warm, un-stressed patient is still — only breathing and the
-    // eyes move. Shiver (thermogenic, coarse ~7 Hz, whole body) and fine adrenergic tremor (distal
-    // limbs, ~11 Hz) are each gated so baseline sympathetic tone produces no visible buzz, and the
-    // root (hips) never oscillates, so the figure does not sway or vibrate as a whole.
+    // Involuntary motion is deliberately minimal so the body reads as still: only breathing, the
+    // eyes and the face move at rest. Shivering (cold) is a fine whole-body tremor, and a seizure is
+    // overt clonus. Fine adrenergic tremor and myoclonic jerks are NOT animated — at this fidelity
+    // they read as distracting jitter rather than a sign; the signs layer reports them in text.
     const shiver = tremor.shiver || 0;
-    const adrT = Math.max(0, (tremor.adrenergic || 0) - 0.3); // only a marked surge is visible
-    const myo = tremor.myoclonus || 0;
-    const shiverAmp = 0.045 * shiver;
-    const adrAmp = 0.016 * adrT;
-    const wShiver = 2 * Math.PI * 7, wAdr = 2 * Math.PI * 11;
+    const shiverAmp = shiver > 0.12 ? 0.035 * shiver : 0; // visible only once genuinely shivering
+    const wShiver = 2 * Math.PI * 8;
     // clonic seizure jerks: sharp, slow, on the limbs
     const jerk = seiz > 0 ? Math.max(0, Math.sin(2 * Math.PI * seiz * this._t)) ** 3 * 0.5 : 0;
 
     for (const k in this.bones) {
       const sp = this._springs[k];
-      let n = 0;
-      if (k !== "hips") {
-        // fine involuntary motion lives only in the hands and feet, so the forearms and shins (the
-        // long visible segments) stay still; shiver is the one whole-body motion, and only when cold.
-        const acral = /hand|foot/.test(k);
-        const ph = k.length; // stable per-bone phase offset so bones are not in lockstep
-        if (shiverAmp) n += Math.sin(wShiver * this._t + ph) * shiverAmp * (acral ? 1.0 : 0.4);
-        if (acral && adrAmp) n += Math.sin(wAdr * this._t + ph * 1.7) * adrAmp;
-        if (acral && myo) n += (Math.sin(2 * Math.PI * 0.8 * this._t + ph) ** 8) * 0.10 * myo; // sparse myoclonic twitch
-      }
+      // shiver trembles the whole body (not the root); otherwise the bones hold their spring pose
+      const n = (shiverAmp && k !== "hips") ? Math.sin(wShiver * this._t + k.length) * shiverAmp : 0;
       const jk = (jerk && /arm|forearm|hand|thigh|shin|foot/.test(k)) ? jerk * Math.sin(k.length * 2.1) : 0;
       this.bones[k].rotation.set(sp.x + n + jk, sp.y + n * 0.4, sp.z + n * 0.7);
     }
