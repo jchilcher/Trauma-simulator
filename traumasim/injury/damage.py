@@ -250,8 +250,15 @@ def damage_organ(p, data, sid: str, dmg: float, injury_id: int, wound_id: int, x
         p.resp.obs_blood = min(1.0, p.resp.obs_blood + 0.1 * grade)
         p.resp.obs_trauma = min(1.0, p.resp.obs_trauma + 0.08 * grade)
         if sid.startswith("main_bronchus"):
+            # Scaled by grade, as the lung's own leak is. A flat 60 mL/breath gave a
+            # grade-1 contusion reached only by the temporary cavity the same air leak as
+            # a transected bronchus, so a paramedian chest wound tensioned to 24 mmHg and
+            # killed in 3.5 min instead of the 10-40 min such a wound actually takes.
             side = 0 if s.side == "L" else 1
-            p.resp.pleura[side].leak_ml_per_breath = max(p.resp.pleura[side].leak_ml_per_breath, 60.0)
+            leak = bt["main_bronchus_leak_per_grade"] * grade
+            pl = p.resp.pleura[side]
+            if leak > pl.leak_ml_per_breath:
+                pl.leak_ml_per_breath = leak
         return msg
     if ot in ("muscle",) and sid == "diaphragm":
         p.flags["diaphragm_injury"] = 1.0

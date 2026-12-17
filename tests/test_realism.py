@@ -287,3 +287,21 @@ def test_opioids_depress_respiration(dose, expect_apnoea):
     else:
         assert f["vitals"]["rr"] >= 8.0, f["vitals"]
         assert f["vitals"]["spo2"] > 0.9, f["vitals"]
+
+
+def test_a_bronchial_contusion_is_not_a_transected_bronchus():
+    """A main-bronchus injury set a flat 60 mL/breath leak whatever its grade, so a
+    grade-1 contusion reached only by the temporary cavity tensioned the chest as hard as
+    a transection would: a paramedian chest wound hit 24 mmHg and killed in 3.5 min."""
+    s = _session(pose=4, injury={"mechanism": "gsw", "projectile": "556", "at": "chest_L",
+                                 "range_m": 50})
+    _run(s, 120)
+    p = s.world.patients.get(1)
+    br = [sid for sid in p.body.structures if sid.startswith("main_bronchus")]
+    hurt = [sid for sid in br if p.body.structures[sid].injury_grade > 0]
+    if not hurt:
+        pytest.skip("this seed produced no bronchial injury")
+    grade = max(p.body.structures[sid].injury_grade for sid in hurt)
+    leak = max(pl.leak_ml_per_breath for pl in p.resp.pleura)
+    assert leak <= 20.0 * grade + 1e-6 or leak <= 10.0 * 4, (grade, leak)
+    assert grade >= 4 or leak < 60.0, (grade, leak)
