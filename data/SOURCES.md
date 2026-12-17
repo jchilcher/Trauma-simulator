@@ -161,3 +161,15 @@ the range is noted. Nothing here is medical guidance.
 ## ECG waveform morphology (traumasim/signs/waveforms.py, M6)
 - McSharry PE, Clifford GD, Tarassenko L, Smith LA, 2003. A dynamical model for generating synthetic electrocardiogram signals. *IEEE Trans Biomed Eng* 50:289-294. (sum-of-Gaussians PQRST morphology; here evaluated in closed form)
 - Sgarbossa EB, et al. / general electrocardiography references for the morphology changes modelled: peaked T waves and QRS widening with hyperkalaemia, and the Osborn (J) wave of hypothermia. Waveforms are illustrative, not diagnostic.
+
+## Baroreflex resetting and the defence reaction (data/circulation/autonomic.json, audit)
+- Joyner MJ, 2006. Baroreceptor function during exercise: resetting the record. *Exp Physiol* 91:27-36. (the reflex relocates its operating point to a higher pressure under central command while keeping sensitivity; it does not oppose the pressor response)
+- Potts JT, Shi XR, Raven PB, 1993. Carotid baroreflex responsiveness during dynamic exercise in humans. *Am J Physiol* 265:H1928-38. (upward and rightward resetting of the stimulus-response curve)
+- Fisher JP, Young CN, Fadel PJ, 2009. Central sympathetic overactivity. (central command withdraws cardiac vagal tone before sympathetic outflow rises, which carries the early heart-rate response)
+- baro_reset_gain / baro_reset_max / para_stress_gain are model-fitted to put severe isolated pain at HR 90-110 with MAP ~110-115, not measured constants.
+
+## Burn oedema and burn shock (data/injury/burns.json, audit)
+- Baxter CR, Shires T, 1968. Physiological response to crystalloid resuscitation of severe burns. *Ann N Y Acad Sci* 150:874-894. (the Parkland formula, 4 mL/kg per %TBSA over 24 h with half in the first 8 h)
+- Lund T, Onarheim H, Reed RK, 1992. Pathogenesis of oedema formation in burn injuries. *World J Surg* 16:2-9. (interstitial imbibition pressure in burned dermis falls to roughly -20 to -30 mmHg, driving oedema far beyond the capillary leak alone)
+- Demling RH, 2005. The burn oedema process: current concepts. *J Burn Care Rehabil* 26:207-227. (time course and the protein-permeable leak)
+- edema_ml_per_kg_per_tbsa_pct=2.0 with edema_tau_s=8 h is the plasma shift calibrated to reproduce Parkland's front-loaded requirement in a lumped whole-body interstitium, not a directly measured figure.

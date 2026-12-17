@@ -94,21 +94,31 @@ class World:
         target = self.clock.tick + self.clock.ticks_for(dt)
         scheduler.run_until_tick(self, target)
 
-    def apply_due(self) -> None:
+    def apply_due(self) -> list:
         """Apply queued commands whose time has arrived, without advancing the clock.
 
         A command submitted for the current time (the interactive case) is otherwise not
         applied until the clock next moves; this lets a front end apply it at once so a
         follow-up command sees its effect. Stepping (run_until_tick) is unchanged.
+
+        Returns one (seq, status, messages) entry per command applied, so an interactive
+        caller can report what actually happened instead of only that the command was
+        queued. A command that fails its preconditions is otherwise indistinguishable
+        from one that worked.
         """
         from traumasim.core.apply import apply_command
         tnow = self.t
         applied = False
+        out: list[tuple[int, int, list[str]]] = []
         while self.pending and self.pending[0].t <= tnow + 1e-9:
-            apply_command(self, self.pending.pop(0))
+            c = self.pending.pop(0)
+            e0 = self.event_log.seq
+            st = apply_command(self, c)
+            out.append((c.seq, st, [e.text for e in self.event_log.since(e0)]))
             applied = True
         if applied:
             scheduler.update_tiers(self, self.clock.tick)
+        return out
 
     def frame(self, patient_id: int, detail: str) -> dict:
         from traumasim.signs.present import present

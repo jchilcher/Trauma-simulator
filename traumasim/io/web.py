@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 
 from traumasim.api import new_world, restore_world, cmd
+from traumasim.core.commands import STATUS_TEXT
 from traumasim.core.explain import chain as explain_chain
 from traumasim.core.enums import Tier
 from traumasim.io.datastore import load_data
@@ -125,9 +126,21 @@ class Session:
             dict(c.get("params") or {}),
         )
         r = self.world.submit(command)
-        if r.status == 0:
-            self.world.apply_due()
-        return json.dumps({"status": r.status, "message": r.message, "data": r.data})
+        if r.status != 0:
+            return json.dumps({"status": r.status, "message": r.message, "data": r.data})
+        # Report what the command actually did, not merely that it was accepted into the
+        # queue: a treatment whose preconditions are unmet, or an injury aimed at a name
+        # that is not a region, would otherwise come back indistinguishable from success.
+        data = dict(r.data or {})
+        status, message = r.status, r.message
+        for seq, st, msgs in self.world.apply_due():
+            if seq != command.seq:
+                continue
+            status = st
+            data["messages"] = msgs
+            message = STATUS_TEXT.get(st, "error %d" % st) if st != 0 else (
+                msgs[0] if msgs else "done")
+        return json.dumps({"status": status, "message": message, "data": data})
 
     # ------------------------------------------------------------------- time
     def advance(self, dt: float) -> None:

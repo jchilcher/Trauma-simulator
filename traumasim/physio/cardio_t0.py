@@ -238,8 +238,12 @@ def step(p, w, dt_master: float) -> None:
     t0.sbp_insp_min = insp_min
     t0.sbp_exp_max = exp_max
 
-    # publish beat-resolved pressures; MAP/CO/CVP stay the canonical means
-    cv.sbp = t0.last_sbp
-    cv.dbp = t0.last_dbp
-    cv.pulse_pressure = t0.last_sbp - t0.last_dbp
+    # publish beat-resolved pressures; MAP/CO/CVP stay the canonical means. Arteries
+    # collapse at zero transmural pressure rather than holding a vacuum, so an
+    # exsanguinated casualty reads zero, never a negative pressure.
+    sbp_b = t0.last_sbp if t0.last_sbp > 0.0 else 0.0
+    dbp_b = t0.last_dbp if t0.last_dbp > 0.0 else 0.0
+    cv.sbp = sbp_b
+    cv.dbp = dbp_b
+    cv.pulse_pressure = sbp_b - dbp_b
     cv.resp_var = t0.paradox_mmhg / cv.sbp if cv.sbp > 1.0 else 0.0

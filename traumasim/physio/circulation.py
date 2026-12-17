@@ -707,6 +707,12 @@ def step(p, w, dt: float, lk: Leaks) -> float:
     cv.pumping = pumping
     rap = h.rap
     mapv = m0 + mq * q + mr * rap
+    if mapv < 0.0:
+        # Arteries collapse rather than hold a negative transmural pressure: once the
+        # stressed volume is gone there is nothing left to generate pressure against
+        # atmosphere. Without this floor an exsanguinated casualty reports a negative
+        # blood pressure and drives reversed flow through the back-substitution.
+        mapv = 0.0
     psvc = s1c + s1q * q + s1r * rap
     pia = s2c + s2q * q + s2r * rap
     pitv = s3c + s3q * q + s3r * rap
@@ -784,6 +790,10 @@ def step(p, w, dt: float, lk: Leaks) -> float:
     cv.pulse_pressure = pp
     cv.sbp = mapv + (1.0 - fm) * pp
     cv.dbp = mapv - fm * pp
+    if cv.dbp < 0.0:
+        cv.dbp = 0.0
+    if cv.sbp < 0.0:
+        cv.sbp = 0.0
     cv.coronary_pp = cv.dbp - cv.lap
     cv.svr = (mapv - rap) / q if q > 1e-6 else 0.0
     cv.shock_index = cv.hr / cv.sbp if cv.sbp > 1.0 else 9.99

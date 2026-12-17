@@ -93,8 +93,30 @@ def step(p, w, dt: float) -> None:
     s0 = at["s0"]
     p0 = at["p0"]
     _drives(p, w, at, dt)
+    # Sympathetic drives other than the reflexes. Computed before the baroreflex because
+    # the defence reaction resets the reflex's operating point.
+    au.pain_drive = at["pain_gain"] * p.pain.perceived
+    # The defence reaction (pain and fear) is central command: it resets the baroreflex and
+    # withdraws vagal tone directly. Cold, hypoglycaemia and seizure also raise sympathetic
+    # outflow, but peripherally and via the adrenals, and do not relocate the reflex -- a
+    # cold casualty must not be driven to a hypertensive operating point.
+    central = au.pain_drive + at["fear_gain"] * au.fear
+    other = central + at["cold_gain"] * au.cold_drive
+    if b.glucose < 70.0:
+        other += at["hypoglycemia_gain"] * (70.0 - b.glucose)
+    if n.seizure >= 2 and n.seizure <= 3:
+        other += at["seizure_gain"]
+    # Baroreflex resetting: under the defence reaction (pain, fear) central command
+    # relocates the reflex to a higher operating pressure instead of opposing the pressor
+    # response, keeping its sensitivity about that new point. Without this the reflex
+    # cancels every stress-driven rise in pressure and then overshoots, so a casualty in
+    # agony presents with a slow pulse.
+    reset = at["baro_reset_gain"] * central
+    if reset > at["baro_reset_max"]:
+        reset = at["baro_reset_max"]
+    map_sp = cv.map0 * (1.0 + reset)
     # baroreceptor and low-pressure receptor errors (positive = pressure too low)
-    e_map = (cv.map0 - cv.map) / cv.map0
+    e_map = (map_sp - cv.map) / cv.map0
     db = at["baro_dead_band"]
     if -db < e_map < db:
         e_map = 0.0
@@ -116,12 +138,6 @@ def step(p, w, dt: float) -> None:
     if b.ph < 7.35:
         chemo += at["chemo_ph_gain"] * (7.35 - b.ph)
     au.chemo = chemo
-    au.pain_drive = at["pain_gain"] * p.pain.perceived
-    other = au.pain_drive + at["fear_gain"] * au.fear + at["cold_gain"] * au.cold_drive
-    if b.glucose < 70.0:
-        other += at["hypoglycemia_gain"] * (70.0 - b.glucose)
-    if n.seizure >= 2 and n.seizure <= 3:
-        other += at["seizure_gain"]
     # Cushing response: falling brainstem perfusion
     cpp = n.cpp
     cush = 0.0
@@ -150,7 +166,10 @@ def step(p, w, dt: float) -> None:
     # parasympathetic
     # vagal withdrawal follows the same arterial and low-pressure afferents (it carries
     # the early heart-rate rise of mild hypovolaemia)
-    pt = p0 - at["para_baro_gain"] * baro
+    # Central command withdraws vagal tone directly under stress, independently of the
+    # baroreflex; this carries the first part of any pain or fear tachycardia and is why
+    # the heart rate rises before the pressure does.
+    pt = p0 - at["para_baro_gain"] * baro - at["para_stress_gain"] * central
     pt += at["para_cushing_gain"] * (at["cushing_cpp"] - cpp) if cush > 0.0 else 0.0
     pt += au.vasovagal
     if pt < 0.0:

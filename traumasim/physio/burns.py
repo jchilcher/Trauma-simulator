@@ -13,6 +13,10 @@ No RNG, I/O, wall-clock or globals; runs in the slow group.
 """
 from __future__ import annotations
 
+import math
+
+from traumasim.physio import blood as bloodmod
+
 
 def step(p, w, dt: float) -> None:
     tbsa = p.flags.get("burn_tbsa", 0.0)
@@ -27,6 +31,21 @@ def step(p, w, dt: float) -> None:
         if leak > bt["leak_max"]:
             leak = bt["leak_max"]
         p.flags["burn_leak"] = leak
+        # Plasma sequestered into burned tissue. Burned dermis develops a strongly negative
+        # interstitial (imbibition) pressure as damaged collagen swells, which drives
+        # oedema far harder than the leak alone; a lumped whole-body interstitium cannot
+        # represent a pressure that exists only in the burned fraction, and the rising
+        # plasma oncotic pressure of a drying patient would otherwise shut filtration off
+        # entirely. The total shift and its time course are calibrated to Parkland
+        # (front-loaded, roughly half delivered in the first eight hours).
+        el = bt["edema_ml_per_kg_per_tbsa_pct"] * p.demographics.mass_kg * tbsa * 100.0
+        tau = bt["edema_tau_s"]
+        age = w.t - p.flags.get("burn_t", w.t)
+        dvo = el / tau * math.exp(-age / tau) * dt
+        if dvo > 0.0:
+            bloodmod.add_volume(p, w.data.circ, -dvo, -1)
+            p.fluids.interstitial_ml += dvo
+            p.fluids.burn_edema_ml += dvo
         # evaporative water loss from the interstitium (mL over this step); a dry dressing
         # restores part of the lost water barrier
         ml_h = bt["evap_ml_h_per_tbsa_pct"] * tbsa * 100.0

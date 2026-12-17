@@ -26,6 +26,8 @@
  "inhalation_face_tbsa": 0.01,
  "leak_per_tbsa": 3.0,
  "leak_tau_h": 3.0,
+ "edema_ml_per_kg_per_tbsa_pct": 2.0,
+ "edema_tau_s": 28800.0,
  "evap_ml_h_per_tbsa_pct": 6.0,
  "pain_partial": 1.0,
  "pain_full": 0.2,

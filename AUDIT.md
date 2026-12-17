@@ -1,0 +1,175 @@
+# Realism audit — findings
+
+Method: canonical combat-casualty presentations run against clinical windows
+(TCCC / ATLS / Parkland), plus a treated-vs-untreated arm for each core
+intervention. Every number below is measured, not estimated. Scripts that
+produced them are throwaway probes; the assertions worth keeping are being
+turned into tests as each item is fixed.
+
+Severity: **P1** breaks the illusion on first contact · **P2** wrong but not
+immediately visible · **P3** missing depth.
+
+---
+
+## A. The command interface reports success for commands that never run — **P1**
+
+All three of these return `{"status": 0, "message": "queued"}` and then do nothing:
+
+| Input | What happens |
+|---|---|
+| `injure at:"arm_L"` (not a region id) | 0 wounds, 0 pain, patient bit-identical to uninjured |
+| `injure mechanism:"burn", tbsa_frac:0.40` (wrong key; it is `tbsa`) | no burn at all |
+| `treat action:"infuse"` before the IV line finishes | infusion never starts; `infused_ml` stays 0 forever |
+
+`iv_access` takes ~117 s to complete, so an `infuse` queued behind it is
+dropped with no error, ever. Three separate runs of this audit were silently
+invalidated by this before it was spotted.
+
+For a mod driven by player input this is a showstopper: the medic gets a
+success tone and nothing happens.
+
+## B. Pain produces bradycardia instead of tachycardia — **P1**
+
+Measured at 10 min, supine, baseline HR ~70 (standing ~96):
+
+| Injury | `pain.perceived` | HR |
+|---|---|---|
+| uninjured | 0.00 | 70 |
+| GSW 7.62 chest_L (+3 rib fx) | 1.00 | 78 |
+| stab, 12 cm, chest_L | 1.00 | 67 |
+| fall 6 m (+3 fx) | 1.00 | 67 |
+| burn 40% TBSA | 1.00 | **63** |
+
+Maximal pain leaves HR at or below the uninjured baseline. Root cause is in
+`traumasim/physio/autonomic.py`:
+
+```python
+pt = p0 - at["para_baro_gain"] * baro
+```
+
+Pain raises blood pressure, so the baroreflex error goes negative, so vagal
+tone *rises* and heart rate falls. The baroreflex operating point never
+resets upward under stress, so every pressor stimulus is cancelled and then
+overshot. A casualty who has just been shot presents with a normal or slow
+pulse — the single most visible error in the sim.
+
+## C. The pain scale saturates immediately — **P2**
+
+`pain.input` is 1.12 for a knife wound, 4.63 for a chest GSW and 60.0 for a
+20% TBSA burn. All three clamp to `perceived == 1.00`. There is no gradation
+at the top of the scale, so nothing distinguishes a painful wound from an
+agonising one and analgesia has nothing to titrate against.
+
+## D. Burn shock is 3–4× too slow — **P2**
+
+40% TBSA full-thickness, untreated:
+
+| t | HR | BP | blood volume |
+|---|---|---|---|
+| 5 min | 64 | 119/88 | 5.36 L |
+| 30 min | 66 | 121/89 | 5.20 L |
+| 60 min | 68 | 120/92 | 4.99 L |
+| 2 h | 63 | 129/101 | 4.73 L |
+
+630 mL lost in two hours. Parkland (4 mL/kg/%TBSA, half in the first 8 h)
+implies roughly 1 L/h early for an 80 kg casualty. The capillary-leak flag
+rises correctly (`f.leak` → 0.87) but the Starling/interstitial coupling
+barely moves fluid: interstitial volume goes 11,365 → 11,430 mL over 2 h.
+A 40% burn should be unmistakably shocky within the hour.
+
+## E. A retained haemothorax never kills — **P2**
+
+12 cm blade into the left chest (a cardiac-box wound), untreated:
+
+| t | HR | BP | SpO2 | blood volume |
+|---|---|---|---|---|
+| 1 min | 66 | 109/76 | 0.88 | 5.29 L |
+| 10 min | 72 | 117/93 | 0.87 | 4.87 L |
+| 30 min | 79 | 118/97 | 0.86 | 4.58 L |
+| 60 min | 91 | 118/98 | 0.84 | 4.28 L |
+
+Alert, with a normal blood pressure, for a full hour. The bleed self-limits at
+about 1.1 L and the casualty stabilises. Should tamponade or exsanguinate.
+
+## F. Tension pneumothorax is unreachable through the injury path — **P1**
+
+Penetrating chest trauma *does* produce pleural pathology (an earlier probe
+of mine read nonexistent fields and wrongly suggested otherwise). Measured at
+3 min, peak across both pleurae, 6 seeds:
+
+| Mechanism | air | blood | chest-wall hole | pleural pressure |
+|---|---|---|---|---|
+| GSW 7.62 chest_L | 962–1380 mL | 184–357 mL | 564 mm² | **0.0–0.1** |
+| GSW 5.56 chest_L | 947–1376 mL | 188–372 mL | 602 mm² | **0.0–0.1** |
+| GSW 9mm chest_L | 1250–1503 mL | 60–111 mL | 92 mm² | **0.0–0.6** |
+| stab 12 cm chest_L | 1070–1518 mL | 114–247 mL | 50 mm² | **0.1–0.9** |
+| *injected lesion (what R5 tests)* | 3196 mL | 0 | 0 | **19.9** |
+
+Every penetrating wound opens a chest-wall defect that vents, so pressure
+never rises and tension physiology is unreachable from any gunshot or stab.
+Only the direct lesion API can produce it. Consequently the chest seal has
+nothing to act on — see J.
+
+The hole sizes are also too large: 564–602 mm² is a 24 mm square defect from
+a single rifle round.
+
+## G. Arrest state is physiologically wrong — **P1**
+
+- **`HR 40` is reported in arrested patients.** Six of seven untreated deaths
+  end `arrested / comatose, HR 40`. Arrest should be asystole or a named PEA
+  rhythm at 0.
+- **Blood pressure goes negative**: `BP -4/-6`, `BP -31/-31`. No floor.
+- **CPR + epinephrine makes things worse**: BP 1/1 → −31/−31, SpO2 0.70 → 0.04
+  over 6 min of compressions.
+
+## H. An abdominal GSW is uniformly lethal in 2.5 min — **P2**
+
+5.56 to the abdomen: BP 59/51 at 60 s, dead at 2:32, 1.4 L lost in the first
+minute (≈1400 mL/min — aortic). A single rifle round through the abdomen hits
+a major vessel in a minority of cases; this should be the unlucky tail, not
+the median outcome.
+
+## I. Opioids cause no respiratory depression — **P2**
+
+1 mg IV fentanyl — roughly 10–20× an analgesic dose — leaves the casualty
+alert at RR 14, SpO2 0.97. Apnoea expected. This also makes the naloxone
+arm of the kit untestable through the drug path.
+
+## J. 38 of 43 interventions are untested, and two core ones do nothing — **P1**
+
+The whole reference suite exercises five actions: `iv_access`, `infuse`,
+`tourniquet`, `needle_decompression`, `hpmk`.
+
+Verified treated-vs-untreated:
+
+| Intervention | Result |
+|---|---|
+| tourniquet (femoral GSW) | **works** — dies untreated; alert at 15 min treated, external loss 2400 → 716 mL |
+| needle decompression (tension PTX) | **works** — HR 147 → 69, SpO2 0.78 → 0.85 |
+| chest seal (open chest GSW) | **no effect** — vitals identical |
+| wound packing + pressure dressing (groin GSW) | **no effect** — 2371 vs 2356 mL lost, both dead |
+
+Wound packing is the primary answer to a junctional haemorrhage and it is
+inert.
+
+## K. Blast is underpowered at range — **P3**
+
+1 kg at 5 m: zero wounds, zero pain, HR 70. No blast lung, no tympanic
+rupture. 5 kg at 2 m behaves correctly (LOC immediate, death 5:38).
+
+---
+
+## What is already right
+
+Worth stating, because it is the part the fixes must not break:
+
+- Untreated time-to-death is in the clinical window for 7.62 chest (8:50),
+  7.62 head (5:42), 5.56 medial thigh (9:28), 7.62 groin (6:10), blast 5 kg
+  at 2 m (5:38) and a 10 m fall (10:40).
+- A 9 mm through the arm is survived without intervention.
+- Tourniquet and needle decompression both change outcome correctly.
+- Pleural air, pleural blood, chest-wall defect and pericardial blood all
+  arise from real penetrating mechanisms.
+- Haemorrhage is pressure-driven, so bleeding slows as MAP falls.
+- Cerebral supply gating, the vertebra→cord coupling and orthostatic collapse
+  (fixed earlier this session) behave correctly.

@@ -240,6 +240,7 @@ class FluidCompartments:
     osmotic_shift_ml: float = 0.0
     urine_total_ml: float = 0.0
     evap_total_ml: float = 0.0
+    burn_edema_ml: float = 0.0
 
 
 @dataclass(slots=True)
