@@ -135,6 +135,7 @@ class Cardio:
     cardiac_contusion: float = 0.0
     cpr_quality: float = 0.0
     cpr_active: bool = False
+    cpr_rate: float = 0.0
     shocks: int = 0
     pulse_pressure: float = 40.0
     shock_index: float = 0.6
@@ -451,6 +452,8 @@ class Neuro:
     gcs_m_nt: bool = False
     limb_resp: list[int] = field(default_factory=list)
     limb_power: list[float] = field(default_factory=list)
+    limb_muscle: list[float] = field(default_factory=lambda: [1.0, 1.0, 1.0, 1.0])
+    limb_muscle_total: list[float] = field(default_factory=list)
     concussion: float = 0.0
     loc_s: float = 0.0
     amnesia: bool = False

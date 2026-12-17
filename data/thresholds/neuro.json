@@ -154,7 +154,8 @@
   "cold_muscle_c": [
    25.0,
    32.0
-  ]
+  ],
+  "muscle_floor": 0.1
  },
  "nausea": {
   "concussion_gain": 0.6,

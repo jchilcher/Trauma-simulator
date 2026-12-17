@@ -30,12 +30,13 @@ def capillary_pressure(p, w, postural: bool = True) -> float:
     valves, unlike a severed artery, which sees all of it. Pass postural=False for the
     recumbent reference pressure that calibrates the baseline interstitial pressure."""
     ci = w.data.circ
-    cf = w.data.t("circulation/fluids")["capillary_p_frac"]
+    cf2 = w.data.t("circulation/fluids")
+    cf = cf2["capillary_p_frac"]
     cv = p.cv
     ph = 0.0
     if postural and cv.pose_hydro_f > 0.0:
         cp = w.data.t("circulation/cardio")
-        ph = cv.pose_hydro_f * cp["standing_pool_frac"] * cp["mmhg_per_m_blood"]
+        ph = cv.pose_hydro_f * cf2["capillary_pose_transmit"] * cp["mmhg_per_m_blood"]
     s = 0.0
     sw = 0.0
     for i in range(len(ci.regions)):

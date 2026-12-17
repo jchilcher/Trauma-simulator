@@ -11,6 +11,12 @@ from traumasim.injury.tracks import hull_normal, hull_segment_at
 REF_H = 1.75
 
 
+def _scatter_param(params: dict):
+    """Explicit scatter_m in the command, else None (the aim point's own radius)."""
+    v = params.get("scatter_m")
+    return None if v is None else float(v)
+
+
 def resolve_projectile(data, name: str) -> tuple[str, dict]:
     pt = data.t("injury/projectiles")
     key = pt["aliases"].get(name.lower(), name.lower())
@@ -19,11 +25,44 @@ def resolve_projectile(data, name: str) -> tuple[str, dict]:
     return "", {}
 
 
-def resolve_aim(p, data, at, direction, origin) -> tuple[float, float, float, float, float, float]:
-    """Returns origin (outside body) and unit direction in the reference rest-pose frame."""
+def _scatter_origin(ox: float, oy: float, oz: float, dx: float, dy: float, dz: float,
+                    radius: float, rng) -> tuple[float, float, float]:
+    """Move the point of impact to a uniform point in a disc of `radius` about the aim
+    point, in the plane normal to the shot. An aim point names a body region, not a square
+    centimetre of skin, and neither a rifle nor the person holding it places successive
+    rounds on the same spot."""
+    if radius <= 0.0 or rng is None:
+        return (ox, oy, oz)
+    # orthonormal basis of the plane normal to d: cross d with its own smallest axis
+    ax, ay, az = abs(dx), abs(dy), abs(dz)
+    if ax <= ay and ax <= az:
+        ux, uy, uz = 0.0, -dz, dy
+    elif ay <= az:
+        ux, uy, uz = -dz, 0.0, dx
+    else:
+        ux, uy, uz = -dy, dx, 0.0
+    un = math.sqrt(ux * ux + uy * uy + uz * uz) or 1.0
+    ux, uy, uz = ux / un, uy / un, uz / un
+    vx, vy, vz = dy * uz - dz * uy, dz * ux - dx * uz, dx * uy - dy * ux
+    vn = math.sqrt(vx * vx + vy * vy + vz * vz) or 1.0
+    vx, vy, vz = vx / vn, vy / vn, vz / vn
+    r = radius * math.sqrt(rng.uniform())
+    th = 2.0 * math.pi * rng.uniform()
+    c, sn = math.cos(th), math.sin(th)
+    return (ox + r * (c * ux + sn * vx), oy + r * (c * uy + sn * vy), oz + r * (c * uz + sn * vz))
+
+
+def resolve_aim(p, data, at, direction, origin, rng=None,
+                scatter=None) -> tuple[float, float, float, float, float, float]:
+    """Returns origin (outside body) and unit direction in the reference rest-pose frame.
+
+    A named aim point is scattered within its own radius (meta.scatter_m, or the point's
+    own scatter_m) so that repeated shots at one region do not retrace an identical track;
+    pass scatter=0 to pin the geometry, which is what the reference scenarios do."""
     scale = p.demographics.height_m / REF_H
     if isinstance(at, str):
-        ap = data.t("anatomy/aim_points")["points"]
+        apt = data.t("anatomy/aim_points")
+        ap = apt["points"]
         key = at
         if key not in ap and key.startswith("skin_"):
             key = key[5:]
@@ -31,13 +70,18 @@ def resolve_aim(p, data, at, direction, origin) -> tuple[float, float, float, fl
             return (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
         o = ap[key]["origin"]
         d = ap[key]["dir"]
+        rad = scatter if scatter is not None else ap[key].get("scatter_m", apt["meta"]["scatter_m"])
         if direction is not None:
             d = direction
             # aim through the aim point's surface: back off along -dir from the projected point
             tx, ty, tz = _surface_point(data, o, ap[key]["dir"])
             n = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2) or 1.0
-            return (tx - d[0] / n * 0.6, ty - d[1] / n * 0.6, tz - d[2] / n * 0.6, d[0] / n, d[1] / n, d[2] / n)
-        return (o[0], o[1], o[2], d[0], d[1], d[2])
+            dx, dy, dz = d[0] / n, d[1] / n, d[2] / n
+            tx, ty, tz = _scatter_origin(tx, ty, tz, dx, dy, dz, rad, rng)
+            return (tx - dx * 0.6, ty - dy * 0.6, tz - dz * 0.6, dx, dy, dz)
+        n = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2) or 1.0
+        ox, oy, oz = _scatter_origin(o[0], o[1], o[2], d[0] / n, d[1] / n, d[2] / n, rad, rng)
+        return (ox, oy, oz, d[0], d[1], d[2])
     x, y, z = at[0] / scale, at[1] / scale, at[2] / scale
     if origin is not None:
         ox, oy, oz = origin[0] / scale, origin[1] / scale, origin[2] / scale
@@ -242,7 +286,8 @@ def gunshot(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[
     key, proj = resolve_projectile(data, str(params.get("projectile", params.get("caliber", "9mm"))))
     if not proj:
         return 2, ["unknown projectile"]
-    o = resolve_aim(p, data, params.get("at", "chest_L"), params.get("dir"), params.get("origin"))
+    o = resolve_aim(p, data, params.get("at", "chest_L"), params.get("dir"), params.get("origin"),
+                    rng, _scatter_param(params))
     if o[3] == 0.0 and o[4] == 0.0 and o[5] == 0.0:
         return 2, ["unknown aim point"]
     wm = data.t("injury/wound_model")
@@ -304,7 +349,8 @@ def stab(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[str
     if name not in bt:
         return 2, ["unknown blade"]
     bl = bt[name]
-    o = resolve_aim(p, data, params.get("at", "abdomen"), params.get("dir"), params.get("origin"))
+    o = resolve_aim(p, data, params.get("at", "abdomen"), params.get("dir"), params.get("origin"),
+                    rng, _scatter_param(params))
     if o[3] == 0.0 and o[4] == 0.0 and o[5] == 0.0:
         return 2, ["unknown aim point"]
     depth = float(params.get("depth_cm", bl["length_cm"])) / 100.0

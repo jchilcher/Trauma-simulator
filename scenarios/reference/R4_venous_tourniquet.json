@@ -20,7 +20,8 @@
      "mechanism": "gsw",
      "projectile": "556",
      "at": "thigh_medial_L",
-     "range_m": 20
+     "range_m": 20,
+     "scatter_m": 0
     }
    }
   },
@@ -33,7 +34,8 @@
      "mechanism": "gsw",
      "projectile": "556",
      "at": "thigh_medial_L",
-     "range_m": 20
+     "range_m": 20,
+     "scatter_m": 0
     }
    }
   },

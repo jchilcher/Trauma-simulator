@@ -82,8 +82,11 @@ def blast(p, data, params: dict, injury_id: int, t: float, enclosed_env: bool) -
         m = damage_organ(p, data, "small_bowel", 0.3 + 0.4 * rng.uniform(), injury_id, -1, 0.0, 1.0, "blast", t, rng, False)
         if m:
             msgs.append("blast bowel injury")
+    # Primary blast TBI is rolled, not applied to everyone the curve gives a tail for, and
+    # not at all below a floor: the deterministic form gave a 10 kPa wave -- a firework at
+    # ten metres -- a concussion and left the casualty confused with no other injury.
     pt = logistic(pk, tab["tbi"]["p50_kpa"], tab["tbi"]["spread_kpa"])
-    if pt > 0.05:
+    if pk >= tab["tbi"]["min_kpa"] and rng.uniform() < pt:
         conc = tab["tbi"]["concussion_max"] * pt * rng.range(0.6, 1.0)
         n.concussion = max(n.concussion, conc)
         n.loc_s = max(n.loc_s, conc * 60.0)
@@ -119,15 +122,24 @@ def blast(p, data, params: dict, injury_id: int, t: float, enclosed_env: bool) -
                 break
         v0 = data.t("injury/projectiles")["projectiles"][key]["velocity_mps"]
         v = v0 * math.exp(-r / fr["decay_m"][key])
-        # random aim point across the exposed silhouette (approximate by hull sampling)
-        seg = data.hull[rng.randint(len(data.hull))]
-        c = seg["capsules"][rng.randint(len(seg["capsules"]))]
-        f = rng.uniform()
-        tx = c.ax + (c.bx - c.ax) * f + rng.normal(0.0, c.r * 0.5)
-        ty = c.ay + (c.by - c.ay) * f + rng.normal(0.0, c.r * 0.5)
-        tz = c.az + (c.bz - c.az) * f + rng.normal(0.0, c.r * 0.5)
-        ox, oy, oz = tx - ddx * 1.0, ty - ddy * 1.0, tz - ddz * 1.0
-        if find_entry(data, ox, oy, oz, ddx, ddy, ddz, 2.0) < 0.0:
+        # random aim point across the exposed silhouette (approximate by hull sampling).
+        # Resample when the point lands off the silhouette -- the jitter can throw it clear
+        # of the body, and dropping those fragments silently delivered a quarter of the
+        # hits the exposure model called for.
+        ox = oy = oz = 0.0
+        found = False
+        for _ in range(fr["aim_tries"]):
+            seg = data.hull[rng.randint(len(data.hull))]
+            c = seg["capsules"][rng.randint(len(seg["capsules"]))]
+            f = rng.uniform()
+            tx = c.ax + (c.bx - c.ax) * f + rng.normal(0.0, c.r * 0.5)
+            ty = c.ay + (c.by - c.ay) * f + rng.normal(0.0, c.r * 0.5)
+            tz = c.az + (c.bz - c.az) * f + rng.normal(0.0, c.r * 0.5)
+            ox, oy, oz = tx - ddx * 1.0, ty - ddy * 1.0, tz - ddz * 1.0
+            if find_entry(data, ox, oy, oz, ddx, ddy, ddz, 2.0) >= 0.0:
+                found = True
+                break
+        if not found:
             continue
         m = B.fragment_hit(p, data, key, v, ox, oy, oz, ddx, ddy, ddz, injury_id, t)
         hits_done += 1

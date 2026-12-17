@@ -246,7 +246,9 @@ def impact(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[s
     rng = p.rng.injury
     e = float(params.get("energy_j", 200.0))
     area = float(params.get("area_cm2", 50.0))
-    o = resolve_aim(p, data, params.get("at", "chest_L"), params.get("dir"), params.get("origin"))
+    from traumasim.injury.ballistics import _scatter_param
+    o = resolve_aim(p, data, params.get("at", "chest_L"), params.get("dir"), params.get("origin"),
+                    p.rng.injury, _scatter_param(params))
     t_in = find_entry(data, o[0], o[1], o[2], o[3], o[4], o[5], 3.0)
     if t_in < 0.0:
         return 0, ["impact missed"]

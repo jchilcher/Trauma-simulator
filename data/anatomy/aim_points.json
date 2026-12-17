@@ -2,7 +2,9 @@
  "meta": {
   "frame": "rest pose, 1.75 m reference, meters, Y up, +Z anterior, +X patient's left; origin between heels",
   "reference_height_m": 1.75,
-  "mirror": "side 'both' entries are authored for the left side; the loader creates _L (as authored) and _R (x negated) copies, replacing '{s}' with L/R"
+  "mirror": "side 'both' entries are authored for the left side; the loader creates _L (as authored) and _R (x negated) copies, replacing '{s}' with L/R",
+  "scatter_m": 0.03,
+  "scatter": "point of impact is scattered uniformly in a disc of this radius (metres, reference frame) about the aim point, normal to the shot; a point may override with its own scatter_m, and a command with scatter_m"
  },
  "points": {
   "abdomen": {
@@ -15,7 +17,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.09
   },
   "abdomen_LUQ": {
    "origin": [
@@ -27,7 +30,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "abdomen_RUQ": {
    "origin": [
@@ -39,7 +43,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "back_L": {
    "origin": [
@@ -51,7 +56,8 @@
     0,
     0,
     1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "back_R": {
    "origin": [
@@ -63,7 +69,8 @@
     0,
     0,
     1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "buttock_L": {
    "origin": [
@@ -75,7 +82,8 @@
     0,
     0,
     1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "buttock_R": {
    "origin": [
@@ -87,7 +95,8 @@
     0,
     0,
     1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "chest_L": {
    "origin": [
@@ -99,7 +108,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "chest_R": {
    "origin": [
@@ -111,7 +121,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "chest_lateral_L": {
    "origin": [
@@ -123,7 +134,8 @@
     -1,
     0,
     0
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "chest_lateral_R": {
    "origin": [
@@ -135,7 +147,8 @@
     1,
     0,
     0
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "face": {
    "origin": [
@@ -147,7 +160,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.02
   },
   "flank_L": {
    "origin": [
@@ -159,7 +173,8 @@
     -1,
     0,
     0
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "flank_R": {
    "origin": [
@@ -171,7 +186,8 @@
     1,
     0,
     0
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "foot_L": {
    "origin": [
@@ -279,7 +295,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.02
   },
   "head_side_L": {
    "origin": [
@@ -291,7 +308,8 @@
     -1,
     0,
     0
-   ]
+   ],
+   "scatter_m": 0.02
   },
   "head_side_R": {
    "origin": [
@@ -303,7 +321,8 @@
     1,
     0,
     0
-   ]
+   ],
+   "scatter_m": 0.02
   },
   "heart": {
    "origin": [
@@ -315,7 +334,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.02
   },
   "knee_L": {
    "origin": [
@@ -375,7 +395,8 @@
     0,
     0,
     1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "lower_back_R": {
    "origin": [
@@ -387,7 +408,8 @@
     0,
     0,
     1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "neck": {
    "origin": [
@@ -399,7 +421,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.02
   },
   "pelvis": {
    "origin": [
@@ -411,7 +434,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.06
   },
   "precordium": {
    "origin": [
@@ -423,7 +447,8 @@
     0,
     0,
     -1
-   ]
+   ],
+   "scatter_m": 0.02
   },
   "shoulder_L": {
    "origin": [
@@ -459,7 +484,8 @@
     -1,
     0,
     0
-   ]
+   ],
+   "scatter_m": 0.02
   },
   "temple_R": {
    "origin": [
@@ -471,7 +497,8 @@
     1,
     0,
     0
-   ]
+   ],
+   "scatter_m": 0.02
   },
   "thigh_L": {
    "origin": [

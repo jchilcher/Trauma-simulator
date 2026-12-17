@@ -99,7 +99,12 @@ def step(p, w, dt: float) -> None:
     hep = cv.flows[spl] / (cv.q0 * ci.flow_frac[spl]) if cv.q0 > 0.0 else 1.0
     if hep > 1.5:
         hep = 1.5
-    hep *= m.region_o2[spl]
+    # The liver meets a falling portal flow by extracting more oxygen (the hepatic arterial
+    # buffer response), so its clearance does not fall as the product of flow and oxygen
+    # sufficiency -- that penalised it twice and left lactate clearing at a third of normal
+    # in shock, so an untreated burn climbed past 20 mmol/L. The geometric mean is the
+    # partial compensation.
+    hep = math.sqrt(hep * m.region_o2[spl])
     hep *= 1.0 - 0.06 * (37.0 - temp) if temp < 37.0 else 1.0
     if hep < 0.05:
         hep = 0.05

@@ -58,7 +58,7 @@ resets upward under stress, so every pressor stimulus is cancelled and then
 overshot. A casualty who has just been shot presents with a normal or slow
 pulse — the single most visible error in the sim.
 
-## C. The pain scale saturates immediately — **P2 · OPEN**
+## C. The pain scale saturates immediately — **P2 · FIXED**
 
 `pain.input` is 1.12 for a knife wound, 4.63 for a chest GSW and 60.0 for a
 20% TBSA burn. All three clamp to `perceived == 1.00`. There is no gradation
@@ -82,7 +82,7 @@ rises correctly (`f.leak` → 0.87) but the Starling/interstitial coupling
 barely moves fluid: interstitial volume goes 11,365 → 11,430 mL over 2 h.
 A 40% burn should be unmistakably shocky within the hour.
 
-## E. A retained haemothorax never kills — **P2 · PARTLY FIXED**
+## E. A retained haemothorax never kills — **P2 · FIXED**
 
 12 cm blade into the left chest (a cardiac-box wound), untreated:
 
@@ -118,7 +118,7 @@ nothing to act on — see J.
 The hole sizes are also too large: 564–602 mm² is a 24 mm square defect from
 a single rifle round.
 
-## G. Arrest state is physiologically wrong — **P1 · PARTLY FIXED**
+## G. Arrest state is physiologically wrong — **P1 · FIXED**
 
 - **`HR 40` is reported in arrested patients.** Six of seven untreated deaths
   end `arrested / comatose, HR 40`. Arrest should be asystole or a named PEA
@@ -127,7 +127,7 @@ a single rifle round.
 - **CPR + epinephrine makes things worse**: BP 1/1 → −31/−31, SpO2 0.70 → 0.04
   over 6 min of compressions.
 
-## H. An abdominal GSW is uniformly lethal in 2.5 min — **P2 · OPEN**
+## H. An abdominal GSW is uniformly lethal in 2.5 min — **P2 · FIXED**
 
 5.56 to the abdomen: BP 59/51 at 60 s, dead at 2:32, 1.4 L lost in the first
 minute (≈1400 mL/min — aortic). A single rifle round through the abdomen hits
@@ -179,7 +179,7 @@ compressed against bone.
 Intervention coverage is still the broader problem: the reference suite
 exercises five actions.
 
-## K. Blast is underpowered at range — **P3 · OPEN**
+## K. Blast is underpowered at range — **P3 · FIXED**
 
 1 kg at 5 m: zero wounds, zero pain, HR 70. No blast lung, no tympanic
 rupture. 5 kg at 2 m behaves correctly (LOC immediate, death 5:38).
@@ -213,3 +213,24 @@ Worth stating, because it is the part the fixes must not break:
 | P6 | limb_power ignores muscle destruction: a slug through the thigh leaves leg power at 0.97 | open |
 
 Measured against the milestones supplied by the user (6 L total volume; hypovolemia risk at 10%; syncope in the second litre; fatal at 40-50%; femoral flow 284-353 mL/min at rest, >1 L/min when injured), the medial-thigh slug now reads: peak 0.9-1.1 L/min, postural collapse at 0.77-0.87 L (14-15%) still talking, unconsciousness at ~2.0 L (38%), death at 40-41% — across adult, adult_male and soldier templates and three seeds each.
+
+## Round 4 — the open items, closed
+
+| # | Finding | Status |
+|---|---|---|
+| C | Pain clamped at 1.0, so five of ten canonical injuries reported identical maximal pain and analgesia had no titration target | **fixed** — logarithmic compression above a knee of 0.8; a 5 cm stab / 9 mm arm / 5% burn / 40% burn read 0.35 / 0.84 / 0.92 / 0.99, and 0/2/5/10 mg of morphine give 8.4 / 8.2 / 5.3 / 2.1 |
+| C2 | The sympathetic response was gated by consciousness, so a drowsy casualty mounted no tachycardia | **fixed** — autonomic drive follows `pain.nociception` (ungated); fear and the vasovagal trigger still follow perceived pain |
+| H | Every bullet aimed at a region retraced one identical track: every 5.56 at the abdomen hit the aorta and the SMA | **fixed** — the point of impact scatters within the aim point's radius; 7 of 20 seeds die within 30 min (1:26-17:36), the rest survive needing surgery. `scatter_m: 0` pins the geometry for scenarios and anatomical tests |
+| G | CPR drove nothing in the beat-resolved tier (0/0 against a MAP in the twenties); a fresh arrest showed the pre-arrest pressure for half a minute | **fixed** — compressions are the pump and the thoracic spike reaches the arterial line (79/31 to 95/48, etCO2 20, CPP 12 to 26); with nothing ejecting the pressure is the decaying windkessel. CPR on an exsanguinated casualty reads 22/17, which is the point |
+| G2 | "HR 40 in arrest" | **not a defect** — PEA is organised electrical activity, and a monitor shows its rate. The palpation exam already reports "carotid pulse: absent ... rate 0, rhythm pea" |
+| E | A chest stab sat at MAP 72, confused, for eighty minutes | **fixed** — the mediastinum follows the pleural shift, so tension kills in 5:48-8:30 and needle decompression at three minutes rescues every seed |
+| K | 1 kg at 5 m produced no injury at all, and a 10 kPa wave concussed everyone | **fixed** — fragments whose aim point missed the silhouette are resampled (0-3 wounds at 1 kg/5 m, 42-47 at 5 kg/2 m), and blast TBI is rolled with a 70 kPa floor |
+| P4 | Orthostatic filtration reached the right plateau far too slowly | **fixed** — the capillary bed sees 0.60 of the postural column (veno-arteriolar attenuation): 10.8% of plasma at 30 min, 13.0% at 2 h, supine unchanged |
+| P5 | An upright untreated 40% burn reached lactate 24 | **fixed** — hepatic clearance no longer falls as the product of flow and oxygen sufficiency (the arterial buffer response); the peak is 16 at a BP of 66/62 with oliguria, which is severe shock rather than an impossible number |
+| P6 | A slug through the thigh left leg power at 0.97 | **fixed** — and the cause was worse: any muscle hit at all wrote off the whole compartment. Damage is the tract volume over the compartment volume (.22 leaves 99%, a slug 83-89%), and limb power follows the surviving bulk |
+
+### Still open
+
+- **Arterial lactate is slow in acute haemorrhage**: a casualty who exsanguinates in seven minutes dies with a lactate of 2.0. Production is diluted into total body water (0.5 L/kg) with a slow clearance, which is right for a steady state but underestimates the acute arterial rise, where production is in perfused tissue and distribution lags. The same kinetics are what make slow shock overshoot.
+- **A casualty receiving CPR keeps breathing spontaneously**, because compressions restore enough brainstem perfusion to drive respiration. Untreated arrest goes agonal then apnoeic by four minutes, which is right; arrest itself should suppress the drive independently of perfusion.
+- **Intervention coverage**: the reference suite exercises five actions of 43. Nine more are now covered by `tests/test_realism.py` (tourniquet, needle decompression, chest seal, wound packing, pressure dressing, transfusion, CPR, bag-valve-mask, opioids).

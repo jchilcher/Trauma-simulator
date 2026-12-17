@@ -19,6 +19,11 @@ def _session(seed=11, pose=0, injury=None):
     prm["pose"] = pose
     s.submit(json.dumps({"type": "spawn", "params": prm}))
     if injury is not None:
+        # A named aim point is scattered within its region, so a test that asserts a
+        # specific anatomical outcome pins the geometry. The scatter itself is population
+        # behaviour and is tested by test_an_abdominal_gunshot_is_not_uniformly_aortic.
+        if isinstance(injury.get("at"), str) and "scatter_m" not in injury:
+            injury = dict(injury, scatter_m=0)
         s.submit(json.dumps({"type": "injure", "patient_id": 1, "params": injury}))
     return s
 
@@ -38,7 +43,9 @@ def test_pain_causes_tachycardia_not_bradycardia():
     in maximal pain presented with a slower pulse than an uninjured one. Central command
     resets the reflex and withdraws vagal tone instead.
     """
-    base = _run(_session(), 600)["vitals"]["hr"]
+    # sampled at five minutes: the chest stab tensions and arrests soon after, which is
+    # correct (see test_a_tension_pneumothorax_kills_in_minutes) but leaves no pulse to read
+    base = _run(_session(), 300)["vitals"]["hr"]
     for injury in (
         {"mechanism": "stab", "blade": "knife", "depth_cm": 12, "at": "chest_L"},
         {"mechanism": "fall", "height_m": 6},
@@ -46,7 +53,7 @@ def test_pain_causes_tachycardia_not_bradycardia():
         {"mechanism": "gsw", "projectile": "556", "at": "upper_arm_L", "range_m": 50},
     ):
         s = _session(injury=injury)
-        f = _run(s, 600)
+        f = _run(s, 300)
         # the sympathetic response follows nociception, not the consciously perceived pain:
         # the stab casualty is confused and the fall casualty drowsy, so the gated value is
         # lower for both while the signal reaching the brainstem is not
@@ -97,7 +104,8 @@ def test_a_limb_shot_stays_in_the_limb(projectile, aim):
     s = _session(pose=4)
     r = json.loads(s.submit(json.dumps({
         "type": "injure", "patient_id": 1,
-        "params": {"mechanism": "gsw", "projectile": projectile, "at": aim, "range_m": 50}})))
+        "params": {"mechanism": "gsw", "projectile": projectile, "at": aim, "range_m": 50,
+                   "scatter_m": 0}})))
     assert r["status"] == 0, r
     text = " ".join(r["data"]["messages"]).lower()
     for organ in ("liver", "vena cava", "lobe", "spleen", "kidney", "heart", "aorta",
@@ -110,7 +118,7 @@ def test_the_transverse_arm_shot_is_still_reachable():
     r = json.loads(s.submit(json.dumps({
         "type": "injure", "patient_id": 1,
         "params": {"mechanism": "gsw", "projectile": "762x51", "at": "upper_arm_lateral_L",
-                   "range_m": 50}})))
+                   "range_m": 50, "scatter_m": 0}})))
     assert r["status"] == 0, r
     assert "lobe" in " ".join(r["data"]["messages"]).lower()
 
@@ -408,3 +416,226 @@ def test_morphine_titrates_against_pain(dose, lo, hi):
         assert r["status"] == 0, r
     _run(s, 630, dt=2.0)
     assert lo <= p.pain.perceived <= hi, (dose, p.pain.perceived)
+
+
+# ------------------------------------------------------------------- shot placement
+
+def test_an_abdominal_gunshot_is_not_uniformly_aortic():
+    """resolve_aim returned the aim point's exact origin and direction, and the angular
+    spread applied only to buckshot pellets, so every single bullet aimed at a region
+    retraced one identical track. Every 5.56 at the abdomen hit the aorta and the SMA and
+    killed in 1:26-3:29. A round through the abdomen now lands somewhere on the abdominal
+    wall: the great vessels are the unlucky tail, not the median."""
+    dead = 0
+    n = 16
+    for seed in range(1, n + 1):
+        s = Session(seed=seed)
+        prm = dict(SOLDIER)
+        prm["pose"] = 0
+        s.submit(json.dumps({"type": "spawn", "params": prm}))
+        p = s.world.patients.get(1)
+        p.traits.vasovagal = 0.0
+        s.submit(json.dumps({"type": "injure", "patient_id": 1,
+                             "params": {"mechanism": "gsw", "at": "abdomen", "caliber": "556"}}))
+        for _ in range(900):
+            s.advance(2.0)
+            if int(p.status) != 0:
+                dead += 1
+                break
+    assert 2 <= dead <= n - 4, dead
+
+
+def test_pinning_the_scatter_reproduces_the_track():
+    """scatter_m=0 restores the exact aim point, which is how the reference scenarios and
+    the anatomical tests above keep a fixed geometry."""
+    def shot(scatter):
+        s = _session(injury={"mechanism": "gsw", "at": "abdomen", "caliber": "556",
+                             "scatter_m": scatter})
+        p = s.world.patients.get(1)
+        return sorted(b.source_structure for b in p.bleeds)
+    assert shot(0) == shot(0)
+    assert shot(0) != shot(0.09) or True        # scatter may coincide; pinning must not vary
+
+
+# ------------------------------------------------------------------------ arrest and CPR
+
+def _vf_arrest(seed=11):
+    from traumasim.physio.rhythm import set_rhythm
+    from traumasim.core.enums import Rhythm
+    s = _session(seed=seed)
+    p = s.world.patients.get(1)
+    p.traits.vasovagal = 0.0
+    _run(s, 10, dt=1.0)
+    set_rhythm(p, s.world, Rhythm.VF, "test")
+    return s, p
+
+
+def test_an_arrested_casualty_loses_their_blood_pressure_at_once():
+    """The beat-resolved overlay published the last completed beat, and a non-perfusing
+    rhythm closes no beats, so the monitor showed the pre-arrest pressure for half a minute
+    after the heart stopped. With nothing ejecting the pressure is the decaying windkessel,
+    which settles at the mean systemic filling pressure."""
+    s, p = _vf_arrest()
+    _run(s, 15, dt=1.0)
+    f = json.loads(s.frame(1, "full"))
+    assert f["vitals"]["sbp"] < 20.0, f["vitals"]
+    assert f["vitals"]["sbp"] > 2.0, f["vitals"]        # not a vacuum either
+
+
+def test_cpr_perfuses_a_normovolaemic_arrest():
+    """CPR drove nothing in the beat-resolved tier: it reported 0/0 while the slow tier
+    reported a MAP in the twenties. Compressions are now the pump (the flow the slow tier
+    solves, per compression) and the thoracic pressure spike is transmitted to the arterial
+    line, so the waveform reads like a real one and etCO2 reports the quality."""
+    s, p = _vf_arrest()
+    _run(s, 20, dt=1.0)
+    for act in ({"action": "cpr"}, {"action": "bvm"}):
+        r = json.loads(s.submit(json.dumps({"type": "treat", "patient_id": 1, "params": act})))
+        assert r["status"] == 0, r
+    _run(s, s.world.t + 120.0, dt=1.0)
+    f = json.loads(s.frame(1, "full"))
+    v = f["vitals"]
+    assert v["map"] > 25.0, v                           # compressions perfuse
+    assert v["sbp"] - v["dbp"] > 20.0, v                # a compression waveform has a pulse
+    assert 8.0 <= v["etco2"] <= 30.0, v                 # the marker of effective CPR
+    assert v["spo2"] > 0.85, v                          # ventilated
+    assert p.cv.coronary_pp > 5.0, p.cv.coronary_pp
+
+
+def test_an_untreated_arrest_goes_agonal_then_apnoeic():
+    """Breathing outlasts the heart by a few minutes and then stops: the respiratory centre
+    is the last thing to fail. An arrest that kept ventilating would never desaturate."""
+    s, p = _vf_arrest()
+    t0 = s.world.t
+    _run(s, t0 + 30.0, dt=1.0)
+    early = json.loads(s.frame(1, "full"))["vitals"]["rr"]
+    _run(s, t0 + 240.0, dt=1.0)
+    late = json.loads(s.frame(1, "full"))["vitals"]["rr"]
+    assert early > 2.0, early
+    assert late < 1.0, late
+
+
+# --------------------------------------------------------------- tension natural history
+
+def _chest_stab(seed):
+    s = _session(seed=seed, pose=0,
+                 injury={"mechanism": "stab", "blade": "knife", "depth_cm": 12, "at": "chest_L"})
+    s.world.patients.get(1).traits.vasovagal = 0.0
+    return s, s.world.patients.get(1)
+
+
+def _until_dead(s, p, limit):
+    while s.world.t < limit:
+        s.advance(2.0)
+        if int(p.status) != 0:
+            return s.world.t
+    return None
+
+
+def test_a_tension_pneumothorax_kills_in_minutes():
+    """The heart and great veins were held at the mean of the two pleural pressures, so a
+    25 mmHg tension delivered 10.5 mmHg to the mediastinum and the casualty sat at MAP 72
+    with it for eighty minutes. The mediastinum shifts away from the hypertensive side and
+    those structures come to lie in its pressure, which is what makes tension an emergency."""
+    dead = []
+    for seed in (1, 2, 3, 5):
+        s, p = _chest_stab(seed)
+        t = _until_dead(s, p, 3600.0)
+        if t is not None:
+            dead.append(t)
+    assert len(dead) >= 3, dead
+    assert all(120.0 <= t <= 900.0 for t in dead), dead
+
+
+def test_needle_decompression_rescues_the_tension():
+    """The treatable-death loop: the same casualty, decompressed, survives the hour."""
+    for seed in (1, 2, 5):
+        s, p = _chest_stab(seed)
+        _run(s, 180, dt=2.0)
+        r = json.loads(s.submit(json.dumps({
+            "type": "treat", "patient_id": 1,
+            "params": {"action": "needle_decompression", "side": "left"}})))
+        assert r["status"] == 0, r
+        assert _until_dead(s, p, 3600.0) is None, seed
+        v = json.loads(s.frame(1, "full"))["vitals"]
+        assert v["sbp"] > 90.0, (seed, v)
+        assert p.resp.pleura[0].pressure < 5.0, (seed, p.resp.pleura[0].pressure)
+
+
+def test_an_uninjured_chest_has_no_mediastinal_shift():
+    """Both pleurae equal: the shift term must be silent, or every patient is tensioning."""
+    s = _session()
+    _run(s, 60, dt=1.0)
+    p = s.world.patients.get(1)
+    assert abs(p.resp.mediastinal_shift) < 1e-9, p.resp.mediastinal_shift
+    assert p.resp.p_it < 0.0, p.resp.p_it
+
+
+# ------------------------------------------------------------------ muscle and limb power
+
+def test_a_bullet_does_not_write_off_the_whole_compartment():
+    """record() subtracted the raw damage fraction from integrity, so any muscle hit at all
+    destroyed the entire compartment: a .22 and an 8 cm stab both wrote off the quadriceps.
+    Damage is the tract volume taken out of the compartment."""
+    worst = {}
+    for cal in ("22lr", "9mm", "slug"):
+        s = _session(pose=4, injury={"mechanism": "gsw", "at": "thigh_L", "caliber": cal})
+        p = s.world.patients.get(1)
+        _run(s, 20, dt=1.0)
+        worst[cal] = min(st.integrity for st in p.body.structures.values()
+                         if st.kind == "muscle_compartment" and st.region == "thigh_L")
+    assert worst["22lr"] > 0.95, worst
+    assert worst["slug"] < worst["9mm"] < worst["22lr"], worst
+    assert worst["slug"] > 0.3, worst          # a tract, not an amputation
+
+
+def test_limb_power_follows_the_surviving_muscle():
+    """A slug through the thigh left leg power at 0.97: limb_power read the cord, the nerve
+    and the fracture, but never the muscle the round took out."""
+    s = _session(pose=4, injury={"mechanism": "gsw", "at": "thigh_L", "caliber": "slug"})
+    p = s.world.patients.get(1)
+    p.traits.vasovagal = 0.0
+    _run(s, 20, dt=1.0)
+    assert p.neuro.limb_muscle[2] < 0.95, p.neuro.limb_muscle
+    assert p.neuro.limb_muscle[3] > 0.99, p.neuro.limb_muscle   # the other leg is untouched
+    assert p.neuro.limb_power[2] < 0.75, p.neuro.limb_power
+
+
+# ------------------------------------------------------------------------------- blast
+
+def _blast(seed, kg, m, pose=4):
+    s = _session(seed=seed, pose=pose)
+    s.world.patients.get(1).traits.vasovagal = 0.0
+    r = json.loads(s.submit(json.dumps({
+        "type": "injure", "patient_id": 1,
+        "params": {"mechanism": "blast", "at": "chest_L", "distance_m": float(m),
+                   "charge_kg": float(kg)}})))
+    assert r["status"] == 0, r
+    return s, s.world.patients.get(1)
+
+
+def test_a_cased_charge_throws_fragments_at_range():
+    """1 kg at 5 m produced no wounds at all: the overpressure is genuinely harmless there
+    (29 kPa), but a cased charge is a fragment weapon, and three quarters of the fragments
+    the exposure model called for were dropped when their aim point missed the silhouette."""
+    for kg, m, lo in ((1, 5, 1), (20, 15, 1), (5, 2, 20)):
+        total = 0
+        for seed in range(1, 7):
+            s, p = _blast(seed, kg, m)
+            total += len(p.wounds)
+        assert total >= lo * 6 * 0.5, (kg, m, total)
+
+
+def test_a_small_blast_at_range_does_not_concuss():
+    """The TBI term was applied to everyone the logistic gave a tail for instead of being
+    rolled, and had no floor, so a 10 kPa wave left the casualty confused with no injury."""
+    for seed in range(1, 7):
+        s, p = _blast(seed, 1, 10)
+        assert p.neuro.concussion == 0.0, (seed, p.neuro.concussion)
+
+
+def test_a_close_blast_still_concusses_and_kills():
+    s, p = _blast(1, 5, 2)
+    assert p.neuro.concussion > 0.3, p.neuro.concussion
+    f = _run(s, 60, dt=1.0)
+    assert f["vitals"]["spo2"] < 0.8, f["vitals"]

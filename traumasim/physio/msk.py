@@ -51,7 +51,51 @@ def _fracture_flags(p) -> None:
             p.flags[key] = 0.0
 
 
+_LIMB_IDX = {"arm_L": 0, "arm_R": 1, "leg_L": 2, "leg_R": 3}
+
+
+def _muscle_mass(p, w) -> None:
+    """Surviving fraction of each limb's muscle bulk, volume-weighted over its compartments.
+
+    Destroyed (track) and necrotic (ischaemic) muscle both count as gone. Only touched
+    compartments are scanned; the denominator is the limb's static muscle volume, cached on
+    first use because the structure set does not change."""
+    n = p.neuro
+    if not n.limb_muscle_total:
+        tot = [0.0, 0.0, 0.0, 0.0]
+        for sid, sd in w.data.structure_defs.items():
+            if sd.get("kind") != "muscle_compartment":
+                continue
+            li = _LIMB_IDX.get(str(sd.get("limb", "")), -1)
+            if li >= 0:
+                tot[li] += float(sd.get("volume_ml", 0.0))
+        n.limb_muscle_total = tot
+    lost = [0.0, 0.0, 0.0, 0.0]
+    body = p.body
+    for sid in sorted(body.touched_ids):
+        st = body.structures.get(sid)
+        if st is None or st.kind != "muscle_compartment":
+            continue
+        li = _LIMB_IDX.get(str(st.limb), -1)
+        if li < 0:
+            continue
+        vol = float(w.data.structure_defs.get(sid, {}).get("volume_ml", 0.0))
+        gone = 1.0 - st.integrity
+        if st.necrosis > gone:
+            gone = st.necrosis
+        lost[li] += gone * vol
+    for li in range(4):
+        tot = n.limb_muscle_total[li]
+        f = 1.0 - lost[li] / tot if tot > 0.0 else 1.0
+        if f < 0.0:
+            f = 0.0
+        if f > 1.0:
+            f = 1.0
+        n.limb_muscle[li] = f
+
+
 def step(p, w, dt: float) -> None:
+    _muscle_mass(p, w)
     if not p.limbs:
         return
     md = w.data.t("physiology/msk")

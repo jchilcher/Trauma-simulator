@@ -60,7 +60,7 @@ def test_stab_precordium_tamponade_source(data):
 
 def test_gsw_creates_wounds_and_bleeds(data):
     w, p = _patient(data)
-    st, msgs = injure(w, p, {"mechanism": "gsw", "projectile": "9mm", "at": "groin_L"})
+    st, msgs = injure(w, p, {"mechanism": "gsw", "projectile": "9mm", "at": "groin_L", "scatter_m": 0})
     assert st == 0
     kinds = {wd.kind for wd in p.wounds}
     assert "entry" in kinds

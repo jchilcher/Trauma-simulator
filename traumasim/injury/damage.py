@@ -354,7 +354,22 @@ def damage_muscle(p, data, sid: str, dmg: float, vol_ml: float, injury_id: int, 
     s = p.body.structures.get(sid)
     if s is None or dmg <= 0.01:
         return
-    record(p, s, t, injury_id, mech, min(1.0, dmg), "muscle damage")
+    # Muscle is destroyed by the volume the tract takes out of it, not wholesale: a bullet
+    # through a thigh leaves a tunnel of dead muscle a few per cent of the compartment, and
+    # the casualty limps. Recording the raw damage fraction wrote off the whole compartment
+    # for any hit at all -- a .22 and a stab both destroyed the entire quadriceps.
+    sd = data.structure_defs.get(sid, {})
+    cap = float(sd.get("volume_ml", 0.0))
+    bt0 = data.t("injury/bleeding")
+    lost = vol_ml * bt0["muscle_devitalised_mult"]
+    frac = lost / cap if cap > 0.0 else 1.0
+    if frac > 1.0:
+        frac = 1.0
+    amount = dmg * frac
+    if amount > 1.0:
+        amount = 1.0
+    if amount > 0.0:
+        record(p, s, t, injury_id, mech, amount, "muscle damage")
     s.excess_volume_ml += 20.0 * dmg
     bt = data.t("injury/bleeding")
     g = min(bt["capillary_g_max"], bt["capillary_g_per_ml_tissue"] * vol_ml + 0.002 * dmg)

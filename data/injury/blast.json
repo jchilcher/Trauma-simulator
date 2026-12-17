@@ -1,23 +1,74 @@
 {
-  "_note": "Incident overpressure/impulse from Kinney & Graham (1985) empirical fits (a Kingery-Bulmash style curve fit); injury thresholds after Bowen 1968 and later reviews. Values approximate.",
-  "kg": {"p_num": 808.0, "a": 4.5, "b": 0.048, "c": 0.32, "d": 1.35,
-         "i_num": 0.067, "i_a": 0.23, "i_b": 1.55, "patm_kpa": 101.325},
-  "reflection_enclosed": 2.0,
-  "reflection_near_wall": 1.6,
-  "cover_pressure_mult": 0.6,
-  "cover_fragment_mult": 0.25,
-  "prone_pressure_mult": 0.8,
-  "lung":   {"p50_kpa": 220.0, "spread_kpa": 45.0, "severity_per_kpa": 0.004},
-  "tm":     {"p50_kpa": 100.0, "spread_kpa": 30.0},
-  "bowel":  {"p50_kpa": 260.0, "spread_kpa": 50.0},
-  "tbi":    {"p50_kpa": 150.0, "spread_kpa": 60.0, "concussion_max": 0.7},
-  "amputation": {"p50_kpa": 900.0, "spread_kpa": 150.0, "z_max": 0.9},
-  "fragments": {"per_kg": 900.0, "uncased_per_kg": 60.0, "mass_mix": {"fragment_small": 0.6, "fragment_medium": 0.32, "fragment_large": 0.08},
-                "decay_m": {"fragment_small": 9.0, "fragment_medium": 18.0, "fragment_large": 30.0},
-                "max_hits": 40},
-  "exposed_area_m2": {"standing": 0.62, "sitting": 0.42, "supine": 0.18, "prone": 0.16, "recovery": 0.25},
-  "displacement": {"impulse50_kpa_ms": 160.0, "spread": 50.0, "impact_energy_per_kpa_ms": 3.0},
-  "fireball_radius_per_kg13": 1.6,
-  "flash_burn_temp_c": 85.0,
-  "flash_burn_s": 1.2
+ "_note": "Incident overpressure/impulse from Kinney & Graham (1985) empirical fits (a Kingery-Bulmash style curve fit); injury thresholds after Bowen 1968 and later reviews. Values approximate.",
+ "kg": {
+  "p_num": 808.0,
+  "a": 4.5,
+  "b": 0.048,
+  "c": 0.32,
+  "d": 1.35,
+  "i_num": 0.067,
+  "i_a": 0.23,
+  "i_b": 1.55,
+  "patm_kpa": 101.325
+ },
+ "reflection_enclosed": 2.0,
+ "reflection_near_wall": 1.6,
+ "cover_pressure_mult": 0.6,
+ "cover_fragment_mult": 0.25,
+ "prone_pressure_mult": 0.8,
+ "lung": {
+  "p50_kpa": 220.0,
+  "spread_kpa": 45.0,
+  "severity_per_kpa": 0.004
+ },
+ "tm": {
+  "p50_kpa": 100.0,
+  "spread_kpa": 30.0
+ },
+ "bowel": {
+  "p50_kpa": 260.0,
+  "spread_kpa": 50.0
+ },
+ "tbi": {
+  "p50_kpa": 150.0,
+  "spread_kpa": 60.0,
+  "concussion_max": 0.7,
+  "min_kpa": 70.0
+ },
+ "amputation": {
+  "p50_kpa": 900.0,
+  "spread_kpa": 150.0,
+  "z_max": 0.9
+ },
+ "fragments": {
+  "per_kg": 900.0,
+  "uncased_per_kg": 60.0,
+  "mass_mix": {
+   "fragment_small": 0.6,
+   "fragment_medium": 0.32,
+   "fragment_large": 0.08
+  },
+  "decay_m": {
+   "fragment_small": 9.0,
+   "fragment_medium": 18.0,
+   "fragment_large": 30.0
+  },
+  "max_hits": 40,
+  "aim_tries": 6
+ },
+ "exposed_area_m2": {
+  "standing": 0.62,
+  "sitting": 0.42,
+  "supine": 0.18,
+  "prone": 0.16,
+  "recovery": 0.25
+ },
+ "displacement": {
+  "impulse50_kpa_ms": 160.0,
+  "spread": 50.0,
+  "impact_energy_per_kpa_ms": 3.0
+ },
+ "fireball_radius_per_kg13": 1.6,
+ "flash_burn_temp_c": 85.0,
+ "flash_burn_s": 1.2
 }

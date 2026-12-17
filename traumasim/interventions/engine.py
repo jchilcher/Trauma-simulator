@@ -566,8 +566,10 @@ def apply_persistent(p, w) -> None:
             q = 1.0
         cv.cpr_active = True
         cv.cpr_quality = q
+        cv.cpr_rate = rate
     else:
         cv.cpr_active = False
+        cv.cpr_rate = 0.0
     # active cooling gives continuous burn analgesia while applied
     cool = 0.0
     for dev in p.devices:

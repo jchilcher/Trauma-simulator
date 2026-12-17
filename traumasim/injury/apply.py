@@ -17,7 +17,9 @@ def injure(w, p, params: dict) -> tuple[int, list[str]]:
         st, msgs = ballistics.stab(p, w.data, params, iid, t)
     elif mech == "fragment":
         key = str(params.get("fragment", "fragment_medium"))
-        o = ballistics.resolve_aim(p, w.data, params.get("at", "chest_L"), params.get("dir"), params.get("origin"))
+        o = ballistics.resolve_aim(p, w.data, params.get("at", "chest_L"), params.get("dir"),
+                                   params.get("origin"), p.rng.injury,
+                                   ballistics._scatter_param(params))
         v = float(params.get("velocity_mps", w.data.t("injury/projectiles")["projectiles"][key]["velocity_mps"]))
         msgs = ballistics.fragment_hit(p, w.data, key, v, o[0], o[1], o[2], o[3], o[4], o[5], iid, t)
         st = 0

@@ -22,5 +22,6 @@
  "plasma_osm": 290.0,
  "osmotic_tau_min": 10.0,
  "osmotic_clear_h": 4.0,
- "leak_tau_min": 60.0
+ "leak_tau_min": 60.0,
+ "capillary_pose_transmit": 0.6
 }

@@ -205,6 +205,11 @@ def limb_power(p, w) -> None:
             pw *= lb.nerve
             if p.flags.get("limb_fx_%d" % li, 0.0) > 0.5:
                 pw *= lp["fracture_mult"]
+        # destroyed or necrotic muscle cannot pull: power follows the surviving bulk of the
+        # limb's compartments. Without this a slug through the thigh left leg power at 0.97
+        # and the casualty stood on a quadriceps that was no longer there.
+        if n.limb_muscle and li < len(n.limb_muscle):
+            pw *= lp["muscle_floor"] + (1.0 - lp["muscle_floor"]) * n.limb_muscle[li]
         if n.todd_side >= 0 and n.postictal > 0.05:
             # Todd paresis: limbs contralateral to the seizure focus
             if (n.todd_side == 0 and li in (1, 3)) or (n.todd_side == 1 and li in (0, 2)):

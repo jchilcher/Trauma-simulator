@@ -221,5 +221,6 @@
    "no": 0.0
   }
  },
- "main_bronchus_leak_per_grade": 20.0
+ "main_bronchus_leak_per_grade": 20.0,
+ "muscle_devitalised_mult": 4.0
 }

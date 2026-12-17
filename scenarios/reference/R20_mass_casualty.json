@@ -693,7 +693,8 @@
       0,
       1
      ],
-     "mechanism": "gsw"
+     "mechanism": "gsw",
+     "scatter_m": 0
     }
    }
   },
@@ -710,7 +711,8 @@
       0,
       1
      ],
-     "mechanism": "gsw"
+     "mechanism": "gsw",
+     "scatter_m": 0
     }
    }
   },
@@ -727,7 +729,8 @@
       1
      ],
      "depth_cm": 10,
-     "mechanism": "stab"
+     "mechanism": "stab",
+     "scatter_m": 0
     }
    }
   },
@@ -739,7 +742,8 @@
     "params": {
      "at": "chest_L",
      "distance_m": 3.0,
-     "mechanism": "blast"
+     "mechanism": "blast",
+     "scatter_m": 0
     }
    }
   },
@@ -762,7 +766,8 @@
     "params": {
      "at": "head_front",
      "speed_mps": 8.0,
-     "mechanism": "impact"
+     "mechanism": "impact",
+     "scatter_m": 0
     }
    }
   },
@@ -798,7 +803,8 @@
     "patient": 49,
     "params": {
      "at": "chest_L",
-     "mechanism": "fragment"
+     "mechanism": "fragment",
+     "scatter_m": 0
     }
    }
   },
@@ -815,7 +821,8 @@
       0,
       1
      ],
-     "mechanism": "gsw"
+     "mechanism": "gsw",
+     "scatter_m": 0
     }
    }
   }

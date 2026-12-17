@@ -72,5 +72,6 @@
   "nasal_cannula": 0.35,
   "face_mask": 0.5,
   "non_rebreather": 0.85
- }
+ },
+ "mediastinal_transmit": 0.3
 }

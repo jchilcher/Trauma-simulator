@@ -106,7 +106,14 @@ def step(p, w, dt_master: float) -> None:
         nsub = 1
     dt = dt_master / nsub
 
-    hr = cv.hr if cv.hr > 1.0 else 1.0
+    # Chest compressions are the pump when the heart is not: the beat-resolved overlay runs
+    # at the compression rate with the compression flow, so a casualty receiving CPR reads a
+    # real compression pressure. Without this the overlay saw no inflow at all and published
+    # 0/0 while the slow tier reported a MAP in the twenties -- an impossible pair, and no
+    # feedback at all on whether compressions were working.
+    cpr = (not (cv.pumping and cv.rhythm in PUMP)) and cv.cpr_active and cv.cpr_quality > 0.0 \
+        and cv.cpr_rate > 1.0
+    hr = cv.cpr_rate if cpr else (cv.hr if cv.hr > 1.0 else 1.0)
     period = 60.0 / hr
     t0.beat_period = period
     sysf = cp["systole_s_at_rr1"] * math.sqrt(period)
@@ -125,6 +132,11 @@ def step(p, w, dt_master: float) -> None:
     p_ven = cv.cvp
     sv_mean = cv.sv
     pumping = cv.pumping and (cv.rhythm in PUMP) and sv_mean > 0.0
+    if cpr:
+        # volume moved per compression, from the compression flow the slow tier solved
+        sv_mean = cv.q * 60.0 / hr
+        if sv_mean < 0.0:
+            sv_mean = 0.0
     fm = cp["map_form_factor"] + cp["map_form_hr_slope"] * (hr - 60.0)
     if fm < 0.3:
         fm = 0.3
@@ -151,6 +163,14 @@ def step(p, w, dt_master: float) -> None:
     if tens > 1.0:
         tens = 1.0
     sv_amp = tc["sv_amp_base_ml"] + tc["sv_amp_peri_ml"] * peri_frac + tc["sv_amp_tension_ml"] * tens
+    pcomp = 0.0
+    if cpr:
+        sv_amp = 0.0     # compressions do not vary with the breath
+        # The thoracic pump: a compression pressurises the whole chest and that pressure is
+        # transmitted to the arterial line, which is why a measured CPR waveform runs about
+        # 70/30 on a mean in the forties while each compression only moves ~14 mL. Without
+        # it the overlay reported the volume effect alone -- a 5 mmHg pulse pressure.
+        pcomp = cp["cpr"]["pp_mmhg"] * cv.cpr_quality
 
     fi = tc["insp_frac"]
     fin = period
@@ -200,7 +220,7 @@ def step(p, w, dt_master: float) -> None:
                 insp_min = bmax
             bmax = -1e9
             bmin = 1e9
-            if pumping:
+            if pumping or cpr:
                 sv_beat = sv_mean + sv_amp * norm
                 if sv_beat < 0.0:
                     sv_beat = 0.0
@@ -208,7 +228,7 @@ def step(p, w, dt_master: float) -> None:
                 sv_beat = 0.0
 
         # windkessel: inflow from ejection (half-sine over ts), runoff to the venous side
-        if pumping and tb < ts:
+        if (pumping or cpr) and tb < ts:
             qin = half * (sv_beat / ts) * math.sin(math.pi * tb / ts)
         else:
             qin = 0.0
@@ -216,10 +236,13 @@ def step(p, w, dt_master: float) -> None:
         pao += (qin - runoff) / c_ao * dt
         if pao < p_ven:
             pao = p_ven
-        if pao > bmax:
-            bmax = pao
-        if pao < bmin:
-            bmin = pao
+        pmeas = pao
+        if pcomp > 0.0 and tb < ts:
+            pmeas += pcomp * math.sin(math.pi * tb / ts)
+        if pmeas > bmax:
+            bmax = pmeas
+        if pmeas < bmin:
+            bmin = pmeas
         acc_pao += pao * dt
         acc_co += qin * dt
         acc_t += dt
@@ -241,8 +264,16 @@ def step(p, w, dt_master: float) -> None:
     # publish beat-resolved pressures; MAP/CO/CVP stay the canonical means. Arteries
     # collapse at zero transmural pressure rather than holding a vacuum, so an
     # exsanguinated casualty reads zero, never a negative pressure.
-    sbp_b = t0.last_sbp if t0.last_sbp > 0.0 else 0.0
-    dbp_b = t0.last_dbp if t0.last_dbp > 0.0 else 0.0
+    if pumping or cpr:
+        sbp_b = t0.last_sbp if t0.last_sbp > 0.0 else 0.0
+        dbp_b = t0.last_dbp if t0.last_dbp > 0.0 else 0.0
+    else:
+        # Nothing is ejecting: the arterial pressure is simply the decaying windkessel, and
+        # the last completed beat is stale. A beat only closes once per period, and in a
+        # non-perfusing rhythm that period can be long or never elapse, so the monitor went
+        # on showing the pre-arrest pressure for half a minute after the heart stopped.
+        sbp_b = pao if pao > 0.0 else 0.0
+        dbp_b = sbp_b
     cv.sbp = sbp_b
     cv.dbp = dbp_b
     cv.pulse_pressure = sbp_b - dbp_b

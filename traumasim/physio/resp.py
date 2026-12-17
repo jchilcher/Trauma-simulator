@@ -163,6 +163,16 @@ def update_pleura(p, w, dt: float) -> None:
     # tracheal deviation follows the shift late (minutes)
     r.tracheal_dev += (shift - r.tracheal_dev) * (1.0 - math.exp(-dt / 240.0))
     pit = 0.5 * (pl_l + pl_r)
+    # The heart and great veins sit in the mediastinum, between the two pleurae, so at rest
+    # they see the mean. Once a hemithorax is hypertensive the mediastinum is pushed away
+    # from it and those structures come to lie in that side's pressure instead: averaging
+    # the two halved the load, so a 25 mmHg tension delivered 10.5 mmHg to the heart and a
+    # casualty sat at MAP 72 with it for eighty minutes instead of arresting.
+    sh = shift if shift >= 0.0 else -shift
+    if sh > 0.0:
+        pmx = pl_l if pl_l > pl_r else pl_r
+        if pmx > pit:
+            pit += rt["mediastinal_transmit"] * sh * (pmx - pit)
     if ppv:
         pit += rt["pit_transmit_ppv"] * r.bvm_paw_mean
     r.p_it = pit
