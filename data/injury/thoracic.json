@@ -1,9 +1,13 @@
 {
-  "_note": "Thoracic injury parameters (pneumothorax physics in physio/resp.py).",
-  "tension_probability": 0.3,
-  "open_hole_threshold_mm2": 110.0,
-  "chest_segments": ["chest", "abdomen"],
-  "flail_min_ribs": 3,
-  "lung_contusion_per_rib_fx": 0.03,
-  "commotio_vf_probability": 0.25
+ "_note": "Thoracic injury parameters (pneumothorax physics in physio/resp.py).",
+ "tension_probability": 0.3,
+ "open_hole_threshold_mm2": 110.0,
+ "chest_wall_seal_mm2": 110.0,
+ "chest_segments": [
+  "chest",
+  "abdomen"
+ ],
+ "flail_min_ribs": 3,
+ "lung_contusion_per_rib_fx": 0.03,
+ "commotio_vf_probability": 0.25
 }

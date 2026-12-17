@@ -82,8 +82,22 @@ def tissue_liters(p, name: str) -> float:
     return lit
 
 
-def site_conductance(b) -> float:
+def site_conductance(b, mc: dict | None = None) -> float:
     g = b.hole_conductance * (1.0 - b.spasm) * (1.0 - b.occlusion) * (1.0 - b.clot_strength)
+    if mc is not None and (b.applied_pressure > 0.0 or b.packing > 0.0):
+        # Packing and held pressure raise the tissue pressure around the bleeding vessel
+        # and narrow the tract mechanically. This is the larger half of manual haemorrhage
+        # control: coag already lets them speed clot formation, but a clot cannot form
+        # against arterial flow, so without the mechanical term direct pressure, pressure
+        # dressings, wound packing and haemostatic gauze changed nothing at all and only
+        # the tourniquet worked. How well it holds depends on whether the vessel can be
+        # compressed against bone, which is what compressibility records.
+        cls = b.compressibility
+        occ = mc["pressure"].get(cls, 0.0) * b.applied_pressure
+        pk = mc["packing"].get(cls, 0.0) * b.packing
+        if pk > occ:
+            occ = pk
+        g *= 1.0 - occ
     if b.cap_ml > 0.0:
         f = 1.0 - b.total_ml / b.cap_ml
         if f < 0.0:
@@ -171,6 +185,7 @@ def prepare(p, w, dt: float) -> Leaks:
         return lk
     ht = w.data.t("circulation/hemorrhage")
     icg = ht["intracranial_g_mult"]
+    mc = w.data.t("injury/bleeding")["mechanical_control"]
     # pass 1: raw conductances and per-destination totals
     nb = len(bleeds)
     gs = [0.0] * nb
@@ -181,7 +196,7 @@ def prepare(p, w, dt: float) -> Leaks:
             continue
         if b.fixed_rate > 0.0:
             continue
-        g = site_conductance(b)
+        g = site_conductance(b, mc)
         if b.destination.startswith("intracranial"):
             g *= icg
         gs[n] = g

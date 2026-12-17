@@ -162,6 +162,10 @@ def apply_track(p, data, tr: Track, mech: str, injury_id: int, t: float, rng, bl
     for w in (w_in, w_out):
         if w is None:
             continue
+        if w.kind not in ("entry", "exit"):
+            # an open rib fracture is plugged by the bone end and the soft tissue around
+            # it; it is not a patent pleural communication
+            continue
         seg = tr.entry_segment if w is w_in else tr.exit_segment
         if seg == "chest" or (seg == "abdomen" and w.py > 1.18):
             side = 0 if w.px >= 0.0 else 1
@@ -169,11 +173,22 @@ def apply_track(p, data, tr: Track, mech: str, injury_id: int, t: float, rng, bl
             if deep:
                 area = (w.size_mm * 2.0) if blade else math.pi * (w.size_mm * 0.5) ** 2
                 pl = p.resp.pleura[side]
-                pl.open_hole_mm2 = max(pl.open_hole_mm2, area)
+                # Only the part of the wound the chest wall cannot close stays patent: a
+                # projectile tract is a long oblique tunnel through muscle, ribs and
+                # fascia that collapses behind the round. Treating the whole skin wound
+                # as an open pipe vented every pneumothorax, so no penetrating injury
+                # could ever tension -- the one defect that made a gunshot to the chest
+                # survivable where the injected lesion was not.
+                patent = area - th["chest_wall_seal_mm2"]
+                if patent > 0.0:
+                    pl.open_hole_mm2 = max(pl.open_hole_mm2, patent)
+                    hit_names.append("open (sucking) chest wound")
+                elif pl.leak_ml_per_breath > 0.0:
+                    # the collapsed tract admits air on inspiration and will not let it
+                    # back out: the flutter valve of a traumatic tension pneumothorax
+                    pl.one_way = True
                 if pl.leak_ml_per_breath < 5.0:
                     pl.leak_ml_per_breath = 5.0
-                if area >= th["open_hole_threshold_mm2"]:
-                    hit_names.append("open (sucking) chest wound")
     # superficial capillary bleeding at wounds
     bt = data.t("injury/bleeding")
     for w in (w_in, w_out):

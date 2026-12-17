@@ -207,5 +207,18 @@
   "comminuted_base": 0.45,
   "simple_base": 0.1,
   "disp_gain": 0.7
+ },
+ "mechanical_control": {
+  "_note": "Fraction of a site's conductance that held pressure or packing can close, by compressibility class. A vessel that can be compressed against bone is controllable by hand; a junctional vessel needs the wound packed; an internal bleed cannot be reached from outside.",
+  "pressure": {
+   "yes": 0.9,
+   "junctional": 0.55,
+   "no": 0.0
+  },
+  "packing": {
+   "yes": 0.95,
+   "junctional": 0.85,
+   "no": 0.0
+  }
  }
 }

@@ -173,3 +173,14 @@ the range is noted. Nothing here is medical guidance.
 - Lund T, Onarheim H, Reed RK, 1992. Pathogenesis of oedema formation in burn injuries. *World J Surg* 16:2-9. (interstitial imbibition pressure in burned dermis falls to roughly -20 to -30 mmHg, driving oedema far beyond the capillary leak alone)
 - Demling RH, 2005. The burn oedema process: current concepts. *J Burn Care Rehabil* 26:207-227. (time course and the protein-permeable leak)
 - edema_ml_per_kg_per_tbsa_pct=2.0 with edema_tau_s=8 h is the plasma shift calibrated to reproduce Parkland's front-loaded requirement in a lumped whole-body interstitium, not a directly measured figure.
+
+## Chest-wall defects and traumatic tension pneumothorax (data/injury/thoracic.json, audit)
+- Butler FK, et al., 2018. Management of suspected tension pneumothorax in Tactical Combat Casualty Care. *J Spec Oper Med* 18:19-35. (penetrating chest wounds usually seal; tension develops behind a closed tract)
+- Committee on Tactical Combat Casualty Care guidelines: a chest-wall defect larger than about two-thirds of the tracheal diameter preferentially ventilates through the wound (the open/sucking chest wound), which is where chest_wall_seal_mm2 = 110 mm2 (~12 mm across) comes from.
+- Leigh-Smith S, Harris T, 2005. Tension pneumothorax: time for a re-think? *Emerg Med J* 22:8-16. (flutter-valve mechanism and its time course)
+
+## Manual haemorrhage control (data/injury/bleeding.json, audit)
+- Kragh JF, et al., 2009. Survival with emergency tourniquet use to stop bleeding in major limb trauma. *Ann Surg* 249:1-7. (limb tourniquets are near-complete; the comparison the packing figures are set against)
+- Kotwal RS, et al., 2013. Eliminating preventable death on the battlefield. *Arch Surg* 148:1209-1216. (junctional haemorrhage is the dominant non-compressible preventable death; packing is the field answer and is less complete than a limb tourniquet)
+- Bennett BL, et al., 2014. Management of external haemorrhage in Tactical Combat Casualty Care: haemostatic gauze with 3 minutes of direct pressure. *J Spec Oper Med* 14:40-57. (packing plus sustained pressure as the mechanism, not clotting alone)
+- The per-class fractions in mechanical_control are model-fitted to reproduce that ordering (tourniquet < packing < nothing in blood lost), not measured coefficients.

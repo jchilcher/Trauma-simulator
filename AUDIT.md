@@ -7,11 +7,16 @@ produced them are throwaway probes; the assertions worth keeping are being
 turned into tests as each item is fixed.
 
 Severity: **P1** breaks the illusion on first contact · **P2** wrong but not
-immediately visible · **P3** missing depth.
+immediately visible · **P3** missing depth. Each heading carries its current
+status; fixes are locked in by `tests/test_realism.py`.
+
+Three findings below were my own measurement errors, caused by finding A, and
+are marked as such rather than deleted — the fact that a wrong parameter name
+reported success is the point.
 
 ---
 
-## A. The command interface reports success for commands that never run — **P1**
+## A. The command interface reports success for commands that never run — **P1 · FIXED**
 
 All three of these return `{"status": 0, "message": "queued"}` and then do nothing:
 
@@ -28,7 +33,7 @@ invalidated by this before it was spotted.
 For a mod driven by player input this is a showstopper: the medic gets a
 success tone and nothing happens.
 
-## B. Pain produces bradycardia instead of tachycardia — **P1**
+## B. Pain produces bradycardia instead of tachycardia — **P1 · FIXED**
 
 Measured at 10 min, supine, baseline HR ~70 (standing ~96):
 
@@ -53,14 +58,14 @@ resets upward under stress, so every pressor stimulus is cancelled and then
 overshot. A casualty who has just been shot presents with a normal or slow
 pulse — the single most visible error in the sim.
 
-## C. The pain scale saturates immediately — **P2**
+## C. The pain scale saturates immediately — **P2 · OPEN**
 
 `pain.input` is 1.12 for a knife wound, 4.63 for a chest GSW and 60.0 for a
 20% TBSA burn. All three clamp to `perceived == 1.00`. There is no gradation
 at the top of the scale, so nothing distinguishes a painful wound from an
 agonising one and analgesia has nothing to titrate against.
 
-## D. Burn shock is 3–4× too slow — **P2**
+## D. Burn shock is 3–4× too slow — **P2 · FIXED**
 
 40% TBSA full-thickness, untreated:
 
@@ -77,7 +82,7 @@ rises correctly (`f.leak` → 0.87) but the Starling/interstitial coupling
 barely moves fluid: interstitial volume goes 11,365 → 11,430 mL over 2 h.
 A 40% burn should be unmistakably shocky within the hour.
 
-## E. A retained haemothorax never kills — **P2**
+## E. A retained haemothorax never kills — **P2 · PARTLY FIXED**
 
 12 cm blade into the left chest (a cardiac-box wound), untreated:
 
@@ -91,7 +96,7 @@ A 40% burn should be unmistakably shocky within the hour.
 Alert, with a normal blood pressure, for a full hour. The bleed self-limits at
 about 1.1 L and the casualty stabilises. Should tamponade or exsanguinate.
 
-## F. Tension pneumothorax is unreachable through the injury path — **P1**
+## F. Tension pneumothorax is unreachable through the injury path — **P1 · FIXED**
 
 Penetrating chest trauma *does* produce pleural pathology (an earlier probe
 of mine read nonexistent fields and wrongly suggested otherwise). Measured at
@@ -113,7 +118,7 @@ nothing to act on — see J.
 The hole sizes are also too large: 564–602 mm² is a 24 mm square defect from
 a single rifle round.
 
-## G. Arrest state is physiologically wrong — **P1**
+## G. Arrest state is physiologically wrong — **P1 · PARTLY FIXED**
 
 - **`HR 40` is reported in arrested patients.** Six of seven untreated deaths
   end `arrested / comatose, HR 40`. Arrest should be asystole or a named PEA
@@ -122,37 +127,59 @@ a single rifle round.
 - **CPR + epinephrine makes things worse**: BP 1/1 → −31/−31, SpO2 0.70 → 0.04
   over 6 min of compressions.
 
-## H. An abdominal GSW is uniformly lethal in 2.5 min — **P2**
+## H. An abdominal GSW is uniformly lethal in 2.5 min — **P2 · OPEN**
 
 5.56 to the abdomen: BP 59/51 at 60 s, dead at 2:32, 1.4 L lost in the first
 minute (≈1400 mL/min — aortic). A single rifle round through the abdomen hits
 a major vessel in a minority of cases; this should be the unlucky tail, not
 the median outcome.
 
-## I. Opioids cause no respiratory depression — **P2**
+## I. Opioids cause no respiratory depression — ~~P2~~ · **NOT A DEFECT**
 
-1 mg IV fentanyl — roughly 10–20× an analgesic dose — leaves the casualty
-alert at RR 14, SpO2 0.97. Apnoea expected. This also makes the naloxone
-arm of the kit untestable through the drug path.
+My error, not the model's: I gave the drug with no IV access, and finding A
+meant the refusal came back as success. Re-measured with a line in place, the
+dose-response is correct:
 
-## J. 38 of 43 interventions are untested, and two core ones do nothing — **P1**
+| fentanyl IV | 1 min | 3 min | 7 min |
+|---|---|---|---|
+| 0.1 mg | RR 12, SpO2 0.97 | RR 12, confused | RR 12, confused |
+| 0.5 mg | RR 9, drowsy | RR 5, SpO2 0.89 | RR 4, SpO2 0.45 |
+| 1.0 mg | RR 5, obtunded | RR 4, SpO2 0.18 | RR 0, apnoeic |
+
+Kept as a worked example of how finding A corrupts measurement.
+
+## J. 38 of 43 interventions are untested, and one core one does nothing — **P1 · FIXED**
 
 The whole reference suite exercises five actions: `iv_access`, `infuse`,
 `tourniquet`, `needle_decompression`, `hpmk`.
 
-Verified treated-vs-untreated:
+Verified treated-vs-untreated, after correcting my own action names (the kit
+calls them `wound_packing` and `chest_seal(side, type)`; the names I first used
+did not exist, and finding A reported them as queued):
 
-| Intervention | Result |
-|---|---|
-| tourniquet (femoral GSW) | **works** — dies untreated; alert at 15 min treated, external loss 2400 → 716 mL |
-| needle decompression (tension PTX) | **works** — HR 147 → 69, SpO2 0.78 → 0.85 |
-| chest seal (open chest GSW) | **no effect** — vitals identical |
-| wound packing + pressure dressing (groin GSW) | **no effect** — 2371 vs 2356 mL lost, both dead |
+| Intervention | Before | After |
+|---|---|---|
+| tourniquet (femoral GSW) | works — 2408 → 747 mL | unchanged |
+| needle decompression (tension PTX) | works — HR 154 → 72 | unchanged |
+| chest seal (open chest GSW) | no effect | HR 183 → 124, BP 83/73 → 121/104 |
+| wound packing + pressure (groin GSW) | no effect | arrested → alert, 2365 → 1428 mL |
+| transfusion (class III) | no effect | 3.79 → 5.54 L, HR 151 → 72 |
 
-Wound packing is the primary answer to a junctional haemorrhage and it is
-inert.
+The chest seal and the transfusion were my parameter errors. Wound packing was
+real, and worse than the audit first showed: `packing`, `applied_pressure` and
+`hemostatic_agent` were written by the interventions engine and **never read by
+the haemorrhage model**. `coag` let them speed clot formation, but a clot cannot
+form against 239 mL/min of arterial flow, so direct pressure, pressure
+dressings, wound packing and haemostatic gauze were all inert and the tourniquet
+was the only thing in the kit that stopped bleeding. The mechanical term — held
+pressure and packing raise the tissue pressure around the vessel and narrow the
+tract — is now in `site_conductance`, scaled by whether the vessel can be
+compressed against bone.
 
-## K. Blast is underpowered at range — **P3**
+Intervention coverage is still the broader problem: the reference suite
+exercises five actions.
+
+## K. Blast is underpowered at range — **P3 · OPEN**
 
 1 kg at 5 m: zero wounds, zero pain, HR 70. No blast lung, no tympanic
 rupture. 5 kg at 2 m behaves correctly (LOC immediate, death 5:38).
