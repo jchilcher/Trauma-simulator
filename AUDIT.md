@@ -200,3 +200,16 @@ Worth stating, because it is the part the fixes must not break:
 - Haemorrhage is pressure-driven, so bleeding slows as MAP falls.
 - Cerebral supply gating, the vertebra→cord coupling and orthostatic collapse
   (fixed earlier this session) behave correctly.
+
+## Round 3 — posture (after the user's blood-volume milestones)
+
+| # | Finding | Status |
+|---|---|---|
+| P1 | External bleed driving pressure ignored the hydrostatic column: a standing femoral transection bled at resting femoral flow (310-360 mL/min) and the casualty stood for 3.5 min | **fixed** (2044e77) — 0.9-1.1 L/min standing, down at 45-50 s |
+| P2 | Starling exchange read heart-referenced capillary pressure, so standing refilled plasma at +18 mL/min instead of filtering | **fixed** (2044e77) — now -4.3 mL/min, ~360 mL at 2 h |
+| P3 | Vasovagal faint rolled a flat 0.5, ignoring the sampled susceptibility trait | **fixed** (2044e77) — 27% over 150 seeds, mean trait 0.22 |
+| P4 | Orthostatic filtration reaches the right 10-15% plasma plateau but over ~2 h rather than the real ~30 min | open — a single lumped interstitium cannot develop the steep local pressure rise that brakes filtration in a dependent leg |
+| P5 | An untreated 40% TBSA burn left upright reaches lactate ~24 mmol/L before collapsing at 85 min | open — the oxygen debt driving it is real (splanchnic flow 0.38, pulse pressure 11), but the peak is at the extreme of what is survivable |
+| P6 | limb_power ignores muscle destruction: a slug through the thigh leaves leg power at 0.97 | open |
+
+Measured against the milestones supplied by the user (6 L total volume; hypovolemia risk at 10%; syncope in the second litre; fatal at 40-50%; femoral flow 284-353 mL/min at rest, >1 L/min when injured), the medial-thigh slug now reads: peak 0.9-1.1 L/min, postural collapse at 0.77-0.87 L (14-15%) still talking, unconsciousness at ~2.0 L (38%), death at 40-41% — across adult, adult_male and soldier templates and three seeds each.
