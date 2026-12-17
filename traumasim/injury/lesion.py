@@ -45,7 +45,7 @@ def lesion(p, data, params: dict, injury_id: int, t: float) -> tuple[int, list[s
     if typ == "cord":
         lvl = str(params.get("level", "C5"))
         complete = bool(params.get("complete", True))
-        msg = D.damage_cord(p, "cord_" + lvl, 1.0 if complete else sev, injury_id, "lesion", t)
+        msg = D.damage_cord(p, data, "cord_" + lvl, 1.0 if complete else sev, injury_id, "lesion", t)
         return 0, [msg]
     if typ == "pneumothorax":
         pl = p.resp.pleura[si]

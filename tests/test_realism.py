@@ -639,3 +639,126 @@ def test_a_close_blast_still_concusses_and_kills():
     assert p.neuro.concussion > 0.3, p.neuro.concussion
     f = _run(s, 60, dt=1.0)
     assert f["vitals"]["spo2"] < 0.8, f["vitals"]
+
+
+# ------------------------------------------- confined cavitation and the cervical neck
+
+def _aimed(seed, projectile, at, pose=4, template="soldier"):
+    """A shot aimed at a region with its normal scatter: a population of tracks, not one
+    pinned track. Everything else here pins the geometry to assert on anatomy; these tests
+    are about what happens across the spread of real shots at a target."""
+    s = Session(seed=seed)
+    s.submit(json.dumps({"type": "spawn", "params": {"template": template, "id": 1, "pose": pose}}))
+    r = json.loads(s.submit(json.dumps({"type": "injure", "patient_id": 1, "params": {
+        "mechanism": "gsw", "caliber": projectile, "at": at}})))
+    assert r["status"] == 0, r
+    return s, s.world.patients.get(1)
+
+
+NECK_SEEDS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+
+
+def test_a_slug_through_the_neck_drops_the_casualty_at_once():
+    """A 12-gauge slug deposits ~2 kJ in a part 12 cm across. Its temporary cavity is as wide
+    as the neck, so the cord, the carotid sheath and the airway go together -- the casualty is
+    on the ground inside a second, not standing and talking for a minute while they bleed.
+
+    The engine used to treat that cavity as an elastic stretch, the same as in a thigh, so
+    half the shots threaded between the cord and the carotid and left the casualty upright.
+    """
+    for seed in NECK_SEEDS:
+        s, p = _aimed(seed, "slug", "neck")
+        s.advance(0.25)
+        s.advance(0.25)
+        assert p.pose != 4, (seed, p.pose, [round(x, 2) for x in p.neuro.limb_power])
+
+
+def test_a_slug_through_the_neck_is_usually_fatal_within_minutes():
+    """Shotgun slug wounds of the neck are near-uniformly lethal without immediate surgical
+    airway and vascular control, which no field casualty gets."""
+    dead = 0
+    for seed in NECK_SEEDS:
+        s, p = _aimed(seed, "slug", "neck")
+        while s.world.t < 420.0 and p.status == 0:
+            s.advance(5.0)   # T2 is stable to dt=5 s (spec 8.3); this loop runs 12 casualties
+        if p.status != 0:
+            dead += 1
+    assert dead >= 10, dead
+
+
+def test_a_handgun_round_through_the_neck_is_not_automatically_fatal():
+    """The confinement term must be energy-scaled, not a rule that says 'neck wound, dead'.
+    A 9 mm carries an eighth of the slug's energy and a cavity half the neck's width, so it
+    kills when it hits something and is survivable when it misses."""
+    alive = 0
+    for seed in range(1, 9):
+        s, p = _aimed(seed, "9mm", "neck")
+        while s.world.t < 600.0 and p.status == 0:
+            s.advance(5.0)
+        if p.status == 0:
+            alive += 1
+    assert alive >= 2, alive
+
+
+def test_the_same_cavity_is_a_stretch_in_a_thigh_and_a_disruption_in_a_neck():
+    """One slug, one cavity radius, two parts: the thigh has room for it and the neck does not.
+    The thigh's sciatic nerve survives the near miss; the cervical cord does not."""
+    s = _session(seed=2, injury={"mechanism": "gsw", "caliber": "slug", "at": "thigh_medial_L"})
+    p = s.world.patients.get(1)
+    sciatic = p.body.structures["sciatic_L"]
+    assert sciatic.conduction > 0.5, sciatic.conduction
+    worst = 1.0
+    for seed in NECK_SEEDS:
+        s, p = _aimed(seed, "slug", "neck")
+        s.advance(0.25)
+        cum = p.neuro.cord_cum
+        if cum and cum[4] < worst:   # C5: diaphragm and the arm motor band below it
+            worst = cum[4]
+    assert worst < 0.05, worst
+
+
+# --------------------------------------------------------------------- spinal shock
+
+def _cord_lesion(severity, level="T10", seed=3):
+    s = Session(seed=seed)
+    s.submit(json.dumps({"type": "spawn", "params": {"template": "soldier", "id": 1, "pose": 4}}))
+    r = json.loads(s.submit(json.dumps({"type": "injure", "patient_id": 1, "params": {
+        "mechanism": "lesion", "type": "cord", "level": level,
+        "complete": False, "severity": severity}})))
+    assert r["status"] == 0, r
+    return s, s.world.patients.get(1)
+
+
+def test_an_acute_cord_injury_is_flaccid_before_it_is_partial():
+    """Spinal shock: conduction below a fresh cord lesion fails far more completely than the
+    anatomical damage implies, and the flaccid areflexic phase lasts hours to days. The engine
+    jumped straight to the recovered deficit, so a casualty with a half-destroyed cervical cord
+    kept 45% of their leg power -- enough to stand on, which no acute cord injury leaves."""
+    s, p = _cord_lesion(0.6)
+    s.advance(0.25)
+    s.advance(0.25)
+    assert p.neuro.cord_shock > 0.99, p.neuro.cord_shock
+    assert max(p.neuro.limb_power[2], p.neuro.limb_power[3]) < 0.1, p.neuro.limb_power
+    assert p.pose != 4, p.pose
+
+
+def test_a_minor_cord_contusion_does_not_put_the_casualty_down():
+    """Shock is graded by how hard the cord was hit: a mild contusion leaves weak legs that
+    still bear weight, which is what distinguishes it from a lesion."""
+    s, p = _cord_lesion(0.2)
+    for _ in range(8):
+        s.advance(1.0)
+    legs = max(p.neuro.limb_power[2], p.neuro.limb_power[3])
+    assert 0.2 < legs < 0.8, legs
+    assert p.pose == 4, p.pose
+
+
+def test_spinal_shock_resolves_instead_of_latching():
+    """It is a decay with a time constant of a day, not a permanent flag: over an hour the
+    deficit measurably converges on the anatomical one."""
+    s, p = _cord_lesion(0.2)
+    s.advance(1.0)
+    first = p.neuro.cord_shock
+    while s.world.t < 3600.0:
+        s.advance(5.0)
+    assert 0.0 < p.neuro.cord_shock < first, (first, p.neuro.cord_shock)

@@ -234,3 +234,20 @@ Measured against the milestones supplied by the user (6 L total volume; hypovole
 - **Arterial lactate is slow in acute haemorrhage**: a casualty who exsanguinates in seven minutes dies with a lactate of 2.0. Production is diluted into total body water (0.5 L/kg) with a slow clearance, which is right for a steady state but underestimates the acute arterial rise, where production is in perfused tissue and distribution lags. The same kinetics are what make slow shock overshoot.
 - **A casualty receiving CPR keeps breathing spontaneously**, because compressions restore enough brainstem perfusion to drive respiration. Untreated arrest goes agonal then apnoeic by four minutes, which is right; arrest itself should suppress the drive independently of perfusion.
 - **Intervention coverage**: the reference suite exercises five actions of 43. Nine more are now covered by `tests/test_realism.py` (tourniquet, needle decompression, chest seal, wound packing, pressure dressing, transfusion, CPR, bag-valve-mask, opioids).
+
+## Round 5 — the neck
+
+Reported: *"neck shot with a slug still leaves the model standing for more than 1 minute. I would expect instant supine or instant death."*
+
+Measured before the fix, a 12-gauge slug aimed at the neck on a standing casualty, twelve seeds: six collapsed in the first two seconds (cord transected by the permanent track) and six stood for 52-150 s with a transected common carotid, a transected vertebral artery and a cervical cord at 84-90% integrity, then went down from blood loss. Death at 2:18-4:35 or not at all.
+
+| # | Finding | Status |
+|---|---|---|
+| N1 | The temporary cavity's destructive fraction was a tissue property alone (`temp_cavity_damage x (1 - elastic)`), so a 6 cm cavity counted as the same survivable stretch in a 7.8 cm thigh and in a 6 cm neck. A slug threaded between the cord and the carotid sheath | **fixed** — damage scales with how much of the part's cross-section the cavity fills (`confined_cavity_knee` = half the local hull radius). All twelve seeds are supine within 0.5 s; ten of twelve die inside seven minutes; the thigh natural history and the chest are unchanged seed for seed, and a 9 mm at the same point still leaves two of eight alive at ten minutes |
+| N2 | `damage_cord` jumped straight to the recovered deficit, so a cord at 45% integrity left 44% of leg power — above the 35% needed to stand | **fixed** — spinal shock: conduction below a fresh lesion is depressed by `min(1, dmg/0.4)` on top of the anatomical loss and decays over a day. A 60% lesion gives no leg power and immediate collapse; a 20% contusion leaves weak legs that still bear weight |
+
+Not defects, checked while looking:
+
+- **One carotid and one vertebral cut does not stop cerebral flow.** `cerebral_supply_frac` returns 0.675 for that, and the casualty stays conscious. That is the circle of Willis, and it is why unilateral carotid ligation is survived. What was wrong was that the slug only ever cut one side.
+- **Cerebral autoregulation does not overshoot in haemorrhage.** `cbf_frac` holds 0.98-1.01 uninjured and falls to 0.89 after 1.2 L; the 1.43 seen transiently in a neck case is the post-collapse supine rebound, not a plateau.
+- **The airway is already modelled.** The larynx and trachea bleed into the airway and a destroyed larynx takes the casualty to unconsciousness in ~90 s and death in ~2:20 with 73 mL of blood lost, which is an airway death rather than a haemorrhagic one.

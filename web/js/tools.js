@@ -138,7 +138,9 @@ export const Tools = {
     else if (mech === "blast") { p.charge_kg = Number(g("#p_kg").value); p.distance_m = Number(g("#p_dist").value); }
     else if (mech === "fall") { p.height_m = Number(g("#p_h").value); p.surface = g("#p_surf").value; p.orientation = g("#p_orient").value; }
     else if (mech === "impact") p.energy_j = Number(g("#p_e").value);
-    else if (mech === "burn") { p.source = g("#p_src").value; p.tbsa = Number(g("#p_tbsa").value); }
+    else if (mech === "burn") { p.source = g("#p_src").value;
+      // the field is a percentage; the engine command takes a fraction of body surface
+      p.tbsa = Number(g("#p_tbsa").value) / 100; }
     return p;
   },
 };

@@ -497,6 +497,7 @@ class Neuro:
     limb_path: list[float] = field(default_factory=list)
     limb_testable: list[bool] = field(default_factory=list)
     cord_dirty: bool = True
+    cord_shock: float = 0.0  # deepest unresolved spinal shock, for the decay fast-path
     sensory_level: int = 99
     excitability: list[float] = field(default_factory=list)
     hypoxic_injury: float = 0.0

@@ -1,5 +1,8 @@
 {
  "_note": "Spinal cord and peripheral nerve effects (spec 10.8). Segment indices: C1=0 ... C8=7, T1=8 ... T12=19, L1=20 ... L5=24, S1=25 ... S5=29. Diaphragm C3-C5 (mainly C4), intercostals T1-T11, cardioaccelerator T1-T4, sympathetic outflow T1-L2; complete lesions at or above ~T6 cause neurogenic shock (Krassioukov 2009). Limb motor bands C5-T1 and L2-S1. Tourniquet neurapraxia after ~2 h (Kam 2001). See SOURCES.md.",
+ "shock_full_dmg": 0.4,
+ "shock_tau_min": 1440.0,
+ "shock_floor": 0.02,
  "phrenic_weights": [[2, 0.25], [3, 0.5], [4, 0.25]],
  "intercostal_band": [8, 18],
  "cardiac_band": [8, 11],

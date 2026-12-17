@@ -195,7 +195,7 @@ def fracture_bone(p, data, sid: str, kind: int, open_fx: bool, injury_id: int, w
             base = vc["comminuted_base"] if kind >= Fracture.COMMINUTED else vc["simple_base"]
             cd = base + vc["disp_gain"] * min(1.0, s.displacement_mm / vc["canal_mm"])
             if cd > 0.0:
-                damage_cord(p, cord_sid, min(1.0, cd), injury_id, mech, t)
+                damage_cord(p, data, cord_sid, min(1.0, cd), injury_id, mech, t)
     if s.group == "skull" and kind >= Fracture.SIMPLE:
         p.flags["skull_fx"] = 1.0
     return "%s %s fracture" % (s.name, ["", "incomplete", "simple", "comminuted"][kind])
@@ -299,13 +299,25 @@ def damage_nerve(p, sid: str, loss: float, injury_id: int, mech: str, t: float) 
     return "%s injury (conduction %d%%)" % (s.name, int(s.conduction * 100))
 
 
-def damage_cord(p, sid: str, dmg: float, injury_id: int, mech: str, t: float) -> str:
+def damage_cord(p, data, sid: str, dmg: float, injury_id: int, mech: str, t: float) -> str:
     s = p.body.structures.get(sid)
     if s is None or dmg <= 0.01:
         return ""
     s.cord_integrity = max(0.0, s.cord_integrity - dmg)
     s.injury = CordInjury.COMPLETE if s.cord_integrity < 0.2 else CordInjury.INCOMPLETE
     s.edema = min(1.0, s.edema + 0.3 * dmg)
+    # Spinal shock: an acute cord injury abolishes conduction below it far more completely than the
+    # residual deficit, and the flaccid areflexic phase lasts hours to days before any of it comes
+    # back (Ditunno 2004). Without it the engine jumped straight to the recovered deficit, so a
+    # casualty with a half-destroyed cervical cord kept enough leg power to stand on.
+    ct = data.t("physiology/cord")
+    sh = dmg / ct["shock_full_dmg"]
+    if sh > 1.0:
+        sh = 1.0
+    if sh > s.shock:
+        s.shock = sh
+    if s.shock > p.neuro.cord_shock:
+        p.neuro.cord_shock = s.shock
     record(p, s, t, injury_id, mech, dmg, "cord %s" % ("complete" if s.injury == CordInjury.COMPLETE else "incomplete"))
     update_cord_summary(p)
     p.neuro.cord_dirty = True

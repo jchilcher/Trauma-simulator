@@ -62,7 +62,7 @@ def move(p, w, move_type: str) -> None:
                     worst = s
         if worst is not None and rng.uniform() < cd["prob_per_intensity"] * intensity:
             from traumasim.injury.damage import damage_cord
-            damage_cord(p, worst.id, cd["loss_per_intensity"] * intensity,
+            damage_cord(p, w.data, worst.id, cd["loss_per_intensity"] * intensity,
                         p.new_id(), "handling", w.t)
             log_event(w, p.id, "handling", Severity.WARNING,
                       "cord injury worsened (moved without motion restriction)")

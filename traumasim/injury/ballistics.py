@@ -138,7 +138,22 @@ def apply_track(p, data, tr: Track, mech: str, injury_id: int, t: float, rng, bl
             dmg_t = 0.0
         else:
             dmg_p = min(1.0, h.e_perm / tp["perm_j_full"]) if h.perm else 0.0
-            dmg_t = h.temp_frac * wm["temp_cavity_damage"] * (1.0 - tp["elastic"])
+            # A temporary cavity stretches tissue that has room to move and tears tissue that has
+            # none. Elasticity alone cannot express that, because the same cavity is a survivable
+            # stretch in a thigh and a disruption in a neck: what differs is how much of the part's
+            # cross-section the cavity fills. Above the knee fraction of the local half-thickness
+            # the cavity stops being a stretch, which is why a slug through a neck destroys the cord
+            # and the carotid sheath together instead of threading between them.
+            conf = 0.0
+            if h.seg_r_m > 0.0:
+                cfrac = h.temp_r_m / h.seg_r_m
+                knee = wm["confined_cavity_knee"]
+                if cfrac > knee:
+                    conf = (cfrac - knee) / (1.0 - knee)
+                    if conf > 1.0:
+                        conf = 1.0
+            tcd = wm["temp_cavity_damage"] * (1.0 - tp["elastic"])
+            dmg_t = h.temp_frac * (tcd + (1.0 - tcd) * conf)
         dmg = dmg_p if dmg_p > dmg_t else dmg_t
         if dmg < 0.02 and kind != "bone":
             continue
@@ -182,7 +197,7 @@ def apply_track(p, data, tr: Track, mech: str, injury_id: int, t: float, rng, bl
         elif kind == "nerve":
             msg = D.damage_nerve(p, h.sid, 1.0 if h.perm else dmg_t * 0.6, injury_id, mech, t)
         elif kind == "spinal_segment":
-            msg = D.damage_cord(p, h.sid, 1.0 if (h.perm and dmg_p > 0.3) else dmg, injury_id, mech, t)
+            msg = D.damage_cord(p, data, h.sid, 1.0 if (h.perm and dmg_p > 0.3) else dmg, injury_id, mech, t)
         elif kind == "brain_region":
             msg = D.damage_brain(p, data, int(sd["region_index"]), dmg, injury_id, True, t)
         elif kind == "eye":

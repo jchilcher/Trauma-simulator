@@ -107,6 +107,7 @@ class SpinalSegment(Structure):
     cord_integrity: float = 1.0
     injury: int = 0
     edema: float = 0.0
+    shock: float = 0.0  # acute spinal shock: transient depression on top of the anatomical loss
 
 
 @dataclass(slots=True)

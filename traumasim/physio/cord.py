@@ -9,6 +9,8 @@ lesion are lost). Recomputed only when an injury changes cord or nerve state.
 """
 from __future__ import annotations
 
+import math
+
 
 def _band_mean(cum: list, a: int, b: int) -> float:
     s = 0.0
@@ -24,6 +26,35 @@ def _cond(p, sid: str) -> float:
     return s.conduction
 
 
+def step(p, w, dt: float) -> None:
+    """Resolve spinal shock, then rebuild the conduction profile if anything changed.
+
+    Spinal shock is the acute flaccid areflexic phase below a cord lesion: conduction fails far
+    more completely than the anatomical damage alone implies, and recovers over hours to days
+    (Ditunno 2004). Its time constant is much longer than any scenario, so within a scenario it
+    behaves as a fixed depression -- but it is modelled as a decay, not a latch, so a long run
+    shows the deficit converging on the anatomical one.
+    """
+    n = p.neuro
+    if n.cord_shock > 0.0:
+        ct = w.data.t("physiology/cord")
+        k = math.exp(-dt / (ct["shock_tau_min"] * 60.0))
+        floor = ct["shock_floor"]
+        worst = 0.0
+        for j in range(30):
+            s = p.body.structures.get(CORD_IDS[j])
+            if s is None or s.shock <= 0.0:
+                continue
+            s.shock *= k
+            if s.shock < floor:
+                s.shock = 0.0
+            elif s.shock > worst:
+                worst = s.shock
+        n.cord_shock = worst
+        n.cord_dirty = True
+    update(p, w)
+
+
 def update(p, w) -> None:
     n = p.neuro
     if not n.cord_dirty:
@@ -34,8 +65,11 @@ def update(p, w) -> None:
     run = 1.0
     for k in range(30):
         s = p.body.structures.get(CORD_IDS[k])
-        if s is not None and s.cord_integrity < run:
-            run = s.cord_integrity
+        if s is not None:
+            # what conducts now is the anatomical remnant minus the acute shock on top of it
+            eff = s.cord_integrity * (1.0 - s.shock)
+            if eff < run:
+                run = eff
         cum[k] = run
     n.cord_cum = cum
     ph = 0.0

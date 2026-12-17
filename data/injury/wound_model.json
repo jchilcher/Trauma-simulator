@@ -37,6 +37,7 @@
     "organ_elastic":   {"density": 1050, "drag": 1.0, "elastic": 0.8, "perm_j_full": 4.0}
   },
   "temp_cavity_damage": 0.35,
+  "confined_cavity_knee": 0.5,
   "organ_perm_base": 0.3,
   "organ_energy_weight": 0.35,
   "organ_energy_full_j": 200.0,

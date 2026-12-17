@@ -114,7 +114,7 @@ def fracture_by_force(p, data, sid: str, f_kn: float, f50: float, lnsd: float, m
             pc *= 1.6
         if cord and rng.uniform() < pc:
             dmg = rng.range(0.3, 1.0)
-            msgs.append(D.damage_cord(p, "cord_" + cord, dmg, injury_id, "blunt", t))
+            msgs.append(D.damage_cord(p, data, "cord_" + cord, dmg, injury_id, "blunt", t))
     return True
 
 

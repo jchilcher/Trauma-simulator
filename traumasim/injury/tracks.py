@@ -28,6 +28,8 @@ class Hit:
     y: float = 0.0
     z: float = 0.0
     track_len: float = 0.0
+    temp_r_m: float = 0.0   # temporary-cavity radius at closest approach
+    seg_r_m: float = 0.0    # local half-thickness of the body part there
 
 
 @dataclass(slots=True)
@@ -96,6 +98,21 @@ def hull_normal(data, seg_id: str, x: float, y: float, z: float) -> tuple[float,
     if best is None:
         return (0.0, 0.0, 1.0)
     return surface_normal(x, y, z, best)
+
+
+def hull_radius_at(data, x: float, y: float, z: float) -> float:
+    """Radius of the hull capsule whose surface lies nearest the point: the local half-thickness
+    of the body part containing it. A temporary cavity wider than this has nowhere to expand, so
+    the tissue is torn rather than stretched (see apply_track)."""
+    best = 1e9
+    r = 0.0
+    for h in data.hull:
+        for c in h["capsules"]:
+            d = math.sqrt(seg_dist2(x, y, z, c)) - c.r
+            if d < best:
+                best = d
+                r = c.r
+    return r
 
 
 def find_entry(data, ox: float, oy: float, oz: float, dx: float, dy: float, dz: float,
@@ -239,12 +256,18 @@ def march(data, ox: float, oy: float, oz: float, dx: float, dy: float, dz: float
                     r_t = r_perm
         tr.energy_j += dE
         tr.perm_volume_ml += math.pi * r_perm * r_perm * ds * 1e6
-        # structures near the track
+        # structures near the track. A temporary cavity cannot extend past the surface of the
+        # part it is in, so its reach is capped at the local half-thickness -- without that an
+        # arm wound cavitates the liver across the air gap between the arm and the trunk. The
+        # uncapped radius is still what apply_track reads for confinement: it is the measure of
+        # how much more room the cavity wanted than the part had.
         perm_list: list[str] = []
+        seg_r = hull_radius_at(data, x, y, z)
+        reach = r_t if (seg_r <= 0.0 or r_t < seg_r) else seg_r
         for i in grid.candidates(x, y, z):
             c = grid.caps[i]
             d2 = seg_dist2(x, y, z, c)
-            rr = c.r + r_t
+            rr = c.r + reach
             if d2 > rr * rr:
                 continue
             sid = grid.owner[i]
@@ -258,6 +281,8 @@ def march(data, ox: float, oy: float, oz: float, dx: float, dy: float, dz: float
                 order.append(sid)
             if dist_axis < h.min_axis_dist:
                 h.min_axis_dist = dist_axis
+                h.seg_r_m = seg_r
+                h.temp_r_m = r_t
             if dist_axis <= c.r + r_perm:
                 h.perm = True
                 h.track_len += ds

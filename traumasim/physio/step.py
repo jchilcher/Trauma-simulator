@@ -75,7 +75,7 @@ def step_patient(p, w, mode: int, dt_fast: float, do_resp: bool, dt_resp: float,
         metabolic.step(p, w, dt_slow)
         rhythm.step(p, w, dt_slow)
         # 7. intracranial pressure, brain regions, cord/nerves, seizures, eyes
-        cord.update(p, w)
+        cord.step(p, w, dt_slow)
         intracranial.step(p, w, dt_slow)
         neuro.step(p, w, dt_slow)
         seizure.step(p, w, dt_slow)
