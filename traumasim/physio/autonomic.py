@@ -64,7 +64,11 @@ def _drives(p, w, at: dict, dt: float) -> None:
             trigger = True
         if trigger:
             au.vv_last_t = w.t
-            if p.rng.physio.uniform() < vv["event_p"]:
+            # Susceptibility is a per-patient trait (sampled at spawn, mean 0.2): most
+            # people do not faint when hurt, a minority reliably do. A flat 0.5 here meant
+            # half of all casualties fainted the instant they were shot, and the sampled
+            # trait was never read.
+            if p.rng.physio.uniform() < p.traits.vasovagal:
                 au.vv_end_t = w.t + vv["duration_s"]
                 active = True
     au.vasovagal = vv["para"] if active else 0.0

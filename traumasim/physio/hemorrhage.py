@@ -186,6 +186,16 @@ def prepare(p, w, dt: float) -> Leaks:
     ht = w.data.t("circulation/hemorrhage")
     icg = ht["intracranial_g_mult"]
     mc = w.data.t("injury/bleeding")["mechanical_control"]
+    # Hydrostatic column at an external wound. Compartment pressures are referenced to the
+    # heart, so a wound below it in an upright casualty bleeds against atmosphere sitting
+    # rho*g*h *below* that reference: mid-thigh in a standing adult is ~45 mmHg more
+    # driving pressure on the artery and the vein alike. Without it a transected femoral
+    # artery bled at resting femoral flow whatever the posture, and lying the casualty
+    # down did nothing to slow it. Smoothed with the posture (pose_hydro_f), so a fall
+    # takes the column away over the same seconds the circulation sees it go.
+    cpd = w.data.t("circulation/cardio")
+    col_k = p.cv.pose_hydro_f * cpd["mmhg_per_m_blood"] * p.demographics.height_m / cpd["ref_height_m"]
+    heart_y = cpd["heart_y_ref_m"]
     # pass 1: raw conductances and per-destination totals
     nb = len(bleeds)
     gs = [0.0] * nb
@@ -236,6 +246,8 @@ def prepare(p, w, dt: float) -> Leaks:
         gt = gdest[d]
         if cd < INF_C:
             g = g / (1.0 + gt * dt / cd)
+        if d == "external" and col_k > 0.0:
+            pd -= col_k * (heart_y - b.pos_y)
         node, reg, pf = _node_of(p, ci, b)
         if _src_pressure_prev(p, ci, node, reg, pf) <= pd:
             b.g_eff = 0.0

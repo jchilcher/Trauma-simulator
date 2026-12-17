@@ -16,10 +16,26 @@ EXCHANGE_W = {"arm_L": 0.06, "arm_R": 0.06, "splanchnic": 0.30, "renal": 0.05, "
               "leg_L": 0.10, "leg_R": 0.10}
 
 
-def capillary_pressure(p, w) -> float:
+def capillary_pressure(p, w, postural: bool = True) -> float:
+    """Mean capillary pressure over the exchanging beds, at the tissue.
+
+    The circulation solves in pressures referenced to the heart and represents the postural
+    column as a negative external pressure on the dependent compartments (circulation.step:
+    ext = -hh), so cv.ven_p and cv.bed_p below the heart read lower than the pressure the
+    tissue actually sees -- by exactly that column. Starling exchange happens at the tissue,
+    so the column has to be added back, or standing *reduces* capillary pressure and an
+    upright casualty refills their plasma from the interstitium instead of filtering into it.
+    The fraction transmitted is the circulation's own standing_pool_frac: the capillary bed
+    is shielded from the full column by precapillary (veno-arteriolar) tone and the venous
+    valves, unlike a severed artery, which sees all of it. Pass postural=False for the
+    recumbent reference pressure that calibrates the baseline interstitial pressure."""
     ci = w.data.circ
     cf = w.data.t("circulation/fluids")["capillary_p_frac"]
     cv = p.cv
+    ph = 0.0
+    if postural and cv.pose_hydro_f > 0.0:
+        cp = w.data.t("circulation/cardio")
+        ph = cv.pose_hydro_f * cp["standing_pool_frac"] * cp["mmhg_per_m_blood"]
     s = 0.0
     sw = 0.0
     for i in range(len(ci.regions)):
@@ -27,7 +43,7 @@ def capillary_pressure(p, w) -> float:
         if wt <= 0.0:
             continue
         pv = cv.ven_p[i]
-        s += wt * (pv + cf * (cv.bed_p[i] - pv))
+        s += wt * (pv + cf * (cv.bed_p[i] - pv) - ci.hydro[i] * ph)
         sw += wt
     return s / sw if sw > 0.0 else 15.0
 
@@ -41,7 +57,7 @@ def init_fluids(p, w) -> None:
     f.interstitial_ml = b.ecf_l * 1000.0 * bt["interstitial_frac_of_ecf"]
     f.interstitial0_ml = f.interstitial_ml
     f.intracellular_ml = bt["icf_l_per_kg"] * m * 1000.0
-    pc0 = capillary_pressure(p, w)
+    pc0 = capillary_pressure(p, w, postural=False)
     f.capillary_p = pc0
     pip = bloodmod.landis_pappenheimer(p.blood.protein_g_dl)
     f.pi_plasma0 = pip

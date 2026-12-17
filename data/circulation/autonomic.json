@@ -44,7 +44,6 @@
   "para": 0.9,
   "vasodilation": 0.5,
   "hypovolemia_frac": 0.33,
-  "event_p": 0.5,
   "refractory_s": 300.0,
   "pain_spike": 0.25,
   "vasodilation_tone": 0.5

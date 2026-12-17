@@ -305,3 +305,56 @@ def test_a_bronchial_contusion_is_not_a_transected_bronchus():
     leak = max(pl.leak_ml_per_breath for pl in p.resp.pleura)
     assert leak <= 20.0 * grade + 1e-6 or leak <= 10.0 * 4, (grade, leak)
     assert grade >= 4 or leak < 60.0, (grade, leak)
+
+
+# ------------------------------------------------------------------ haemorrhage posture
+
+def _thigh_slug(seed, pose, vasovagal=None):
+    s = _session(seed=seed, pose=pose)
+    p = s.world.patients.get(1)
+    if vasovagal is not None:
+        p.traits.vasovagal = vasovagal
+    s.submit(json.dumps({"type": "injure", "patient_id": 1,
+                         "params": {"mechanism": "gsw", "at": "thigh_medial_L",
+                                    "caliber": "slug"}}))
+    return s, p
+
+
+def test_a_standing_leg_wound_bleeds_with_the_hydrostatic_column():
+    """An external bleed's driving pressure was referenced to the heart, so a transected
+    femoral artery in a standing casualty bled at resting femoral flow (~330 mL/min) and
+    they stood for 3.5 min. Below the heart the column of blood adds ~70 mmHg at the
+    thigh: standing, the same wound bleeds ~1 L/min, and lying flat roughly halves it."""
+    peak = {}
+    for pose in (4, 0):
+        s, p = _thigh_slug(1, pose, vasovagal=0.0)
+        best = 0.0
+        while s.world.t < 20.0:
+            s.advance(1.0)
+            if p.pose != pose:
+                break
+            r = 60.0 * sum(b.rate_ml_s for b in p.bleeds if b.active)
+            best = r if r > best else best
+        peak[pose] = best
+    assert peak[4] >= 800.0, peak
+    assert peak[4] >= 1.6 * peak[0], peak
+
+
+def test_a_standing_casualty_goes_down_within_a_minute_of_a_femoral_bleed():
+    s, p = _thigh_slug(1, 4, vasovagal=0.0)
+    v0 = p.blood.initial_ml
+    while s.world.t < 90.0 and p.pose == 4:
+        s.advance(1.0)
+    assert p.pose != 4, "still standing at 90 s"
+    assert s.world.t <= 75.0, s.world.t
+    lost = p.blood.lost_external_ml
+    assert 0.08 * v0 <= lost <= 0.25 * v0, (lost, v0)
+
+
+@pytest.mark.parametrize("trait,faints", [(0.0, False), (1.0, True)])
+def test_vasovagal_susceptibility_is_the_patients_trait(trait, faints):
+    """The trigger rolled a flat 0.5 and never read the sampled trait, so half of all
+    casualties fainted the moment they were hurt whatever their susceptibility."""
+    s, p = _thigh_slug(1, 0, vasovagal=trait)
+    _run(s, 4, dt=0.5)
+    assert (p.autonomic.vv_end_t > 0.0) == faints
