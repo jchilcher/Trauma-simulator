@@ -1,0 +1,333 @@
+{
+ "_note": "Blunt/fall tolerance model: peak force from impact velocity and effective stopping distance; per-structure logistic dose-response in ln(force). F50/spread are calibrated estimates from cadaver tolerance literature and fall epidemiology (see SOURCES.md).",
+ "surface_stop_m": {
+  "concrete": 0.012,
+  "dirt": 0.04,
+  "grass": 0.06,
+  "snow": 0.2,
+  "water": 0.5
+ },
+ "body_stop_m": {
+  "feet": 0.22,
+  "back": 0.05,
+  "side": 0.05,
+  "head": 0.015
+ },
+ "body_stop_sd_frac": 0.35,
+ "peak_factor": 1.5,
+ "water_entry_velocity_mps": 12.0,
+ "paths": {
+  "feet": [
+   {
+    "targets": [
+     "calcaneus_L",
+     "calcaneus_R"
+    ],
+    "load_frac": 0.5,
+    "f50_kn": 14.5,
+    "lnsd": 0.35,
+    "mode": "comminuted"
+   },
+   {
+    "targets": [
+     "talus_L",
+     "talus_R"
+    ],
+    "load_frac": 0.45,
+    "f50_kn": 20.0,
+    "lnsd": 0.35,
+    "mode": "simple"
+   },
+   {
+    "targets": [
+     "tibia_L",
+     "tibia_R"
+    ],
+    "load_frac": 0.45,
+    "f50_kn": 17.5,
+    "lnsd": 0.35,
+    "mode": "comminuted"
+   },
+   {
+    "targets": [
+     "fibula_L",
+     "fibula_R"
+    ],
+    "load_frac": 0.12,
+    "f50_kn": 5.5,
+    "lnsd": 0.35,
+    "mode": "simple"
+   },
+   {
+    "targets": [
+     "femur_L",
+     "femur_R"
+    ],
+    "load_frac": 0.35,
+    "f50_kn": 20.0,
+    "lnsd": 0.35,
+    "mode": "simple"
+   },
+   {
+    "targets": [
+     "hip_bone_L",
+     "hip_bone_R"
+    ],
+    "load_frac": 0.35,
+    "f50_kn": 16.0,
+    "lnsd": 0.35,
+    "mode": "simple"
+   },
+   {
+    "targets": [
+     "vert_T12",
+     "vert_L1",
+     "vert_L2"
+    ],
+    "load_frac": 0.5,
+    "f50_kn": 18.0,
+    "lnsd": 0.35,
+    "mode": "burst",
+    "pick_one": true
+   },
+   {
+    "targets": [
+     "vert_C5",
+     "vert_C6"
+    ],
+    "load_frac": 0.08,
+    "f50_kn": 6.0,
+    "lnsd": 0.35,
+    "mode": "burst",
+    "pick_one": true
+   }
+  ],
+  "back": [
+   {
+    "targets": [
+     "rib",
+     "rib"
+    ],
+    "load_frac": 0.25,
+    "f50_kn": 3.0,
+    "lnsd": 0.35,
+    "mode": "ribs"
+   },
+   {
+    "targets": [
+     "scapula_L",
+     "scapula_R"
+    ],
+    "load_frac": 0.15,
+    "f50_kn": 5.0,
+    "lnsd": 0.35,
+    "mode": "simple"
+   },
+   {
+    "targets": [
+     "vert_T6",
+     "vert_T8",
+     "vert_T10",
+     "vert_T12",
+     "vert_L1"
+    ],
+    "load_frac": 0.25,
+    "f50_kn": 6.0,
+    "lnsd": 0.35,
+    "mode": "burst",
+    "pick_one": true
+   },
+   {
+    "targets": [
+     "sacrum",
+     "hip_bone_L",
+     "hip_bone_R"
+    ],
+    "load_frac": 0.3,
+    "f50_kn": 8.0,
+    "lnsd": 0.35,
+    "mode": "simple",
+    "pick_one": true
+   },
+   {
+    "targets": [
+     "occipital"
+    ],
+    "load_frac": 0.08,
+    "f50_kn": 4.0,
+    "lnsd": 0.4,
+    "mode": "skull"
+   }
+  ],
+  "side": [
+   {
+    "targets": [
+     "rib",
+     "rib"
+    ],
+    "load_frac": 0.3,
+    "f50_kn": 2.5,
+    "lnsd": 0.35,
+    "mode": "ribs"
+   },
+   {
+    "targets": [
+     "hip_bone_{s}"
+    ],
+    "load_frac": 0.4,
+    "f50_kn": 7.0,
+    "lnsd": 0.3,
+    "mode": "simple"
+   },
+   {
+    "targets": [
+     "humerus_{s}"
+    ],
+    "load_frac": 0.15,
+    "f50_kn": 3.5,
+    "lnsd": 0.35,
+    "mode": "simple"
+   },
+   {
+    "targets": [
+     "clavicle_{s}"
+    ],
+    "load_frac": 0.15,
+    "f50_kn": 2.5,
+    "lnsd": 0.35,
+    "mode": "simple"
+   },
+   {
+    "targets": [
+     "spleen"
+    ],
+    "load_frac": 0.2,
+    "f50_kn": 3.5,
+    "lnsd": 0.4,
+    "mode": "organ"
+   },
+   {
+    "targets": [
+     "temporal_{s}"
+    ],
+    "load_frac": 0.1,
+    "f50_kn": 4.0,
+    "lnsd": 0.4,
+    "mode": "skull"
+   }
+  ],
+  "head": [
+   {
+    "targets": [
+     "parietal_L",
+     "parietal_R",
+     "frontal"
+    ],
+    "load_frac": 0.6,
+    "f50_kn": 5.0,
+    "lnsd": 0.35,
+    "mode": "skull",
+    "pick_one": true
+   },
+   {
+    "targets": [
+     "vert_C5",
+     "vert_C6",
+     "vert_C7",
+     "vert_C1",
+     "vert_C2"
+    ],
+    "load_frac": 0.4,
+    "f50_kn": 3.5,
+    "lnsd": 0.35,
+    "mode": "burst",
+    "pick_one": true
+   }
+  ]
+ },
+ "region_impact": {
+  "chest": {
+   "stiffness_kn_m": 80.0,
+   "depth_m": 0.22,
+   "rib_comp50": 0.22,
+   "rib_per_comp": 40.0,
+   "contusion_comp": 0.25,
+   "commotio": true
+  },
+  "abdomen": {
+   "stiffness_kn_m": 30.0,
+   "depth_m": 0.22,
+   "organs": [
+    "liver",
+    "spleen",
+    "small_bowel",
+    "kidney_L",
+    "kidney_R"
+   ],
+   "organ_f50_kn": 4.0,
+   "lnsd": 0.4
+  },
+  "head": {
+   "stiffness_kn_m": 120.0,
+   "mass_kg": 4.5,
+   "skull_f50_kn": 5.0,
+   "lnsd": 0.35
+  },
+  "pelvis": {
+   "stiffness_kn_m": 150.0,
+   "f50_kn": 6.5,
+   "lnsd": 0.3
+  },
+  "limb": {
+   "stiffness_kn_m": 120.0,
+   "f50_kn": 3.0,
+   "lnsd": 0.35
+  },
+  "neck": {
+   "stiffness_kn_m": 60.0,
+   "f50_kn": 3.0,
+   "lnsd": 0.35
+  }
+ },
+ "head_kinematics": {
+  "mass_kg": 4.5,
+  "radius_m": 0.08,
+  "pulse_ms": {
+   "concrete": 6.0,
+   "dirt": 10.0,
+   "grass": 14.0,
+   "snow": 25.0,
+   "water": 30.0,
+   "impactor": 8.0
+  },
+  "concussion_g50": 82.0,
+  "concussion_g_sd": 20.0,
+  "concussion_rot50": 5900.0,
+  "concussion_rot_sd": 1500.0,
+  "dai_rot50": 12000.0,
+  "dai_rot_sd": 2500.0,
+  "skull_hic50": 1500.0,
+  "skull_hic_sd": 500.0,
+  "contusion_hic50": 1200.0,
+  "epidural_given_temporal_fx": 0.45,
+  "subdural_rot50": 9000.0,
+  "subdural_rot_sd": 2500.0,
+  "rot_per_linear": 40.0
+ },
+ "commotio": {
+  "energy_lo_j": 20.0,
+  "energy_hi_j": 120.0,
+  "area_max_cm2": 40.0,
+  "p_vulnerable": 0.15
+ },
+ "aortic_isthmus": {
+  "decel_g50": 60.0,
+  "sd": 15.0
+ },
+ "crush": {
+  "pressure_kpa_per_kg": 0.06,
+  "compartment_rate": 0.004,
+  "myoglobin_per_dose": 1.0,
+  "k_meq_per_ml_necrosis": 0.08
+ }
+}

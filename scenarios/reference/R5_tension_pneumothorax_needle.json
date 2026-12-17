@@ -1,0 +1,31 @@
+{
+ "name": "R5 tension pneumothorax, needle decompression (T0)",
+ "description": "A focused casualty develops a right-sided tension pneumothorax from a one-way air leak. Air accumulates under pressure: the right lung collapses, oxygen saturation falls, intrathoracic pressure climbs and compresses the great veins, so venous return and blood pressure fall while the heart races to compensate; the trachea deviates late. Needle decompression of the right chest vents the trapped air, relieving the tension within minutes: intrathoracic and central venous pressure fall, heart rate and blood pressure recover. The residual simple pneumothorax persists (a needle does not re-expand the lung), so oxygenation only partly recovers.",
+ "seed": 5,
+ "config": {"t0_enabled": true},
+ "patients": [{"template": "reference_male"}],
+ "focus": [1],
+ "timeline": [
+  {"t": 5, "command": {"type": "injure", "patient": 1, "params": {"mechanism": "lesion", "type": "pneumothorax", "side": "R", "tension": true, "leak_ml_per_breath": 60.0, "initial_ml": 300.0}}},
+  {"t": 300, "command": {"type": "treat", "patient": 1, "params": {"action": "needle_decompression", "side": "right", "force_success": true}}}
+ ],
+ "sample_s": 10,
+ "assertions": [
+  {"t": 15, "patient": 1, "variable": "spo2", "op": ">", "value": 0.95,
+   "description": "well oxygenated before the pneumothorax develops"},
+  {"t_range": [240, 300], "patient": 1, "variable": "spo2", "op": "<", "value": 0.84, "mode": "any",
+   "description": "progressive hypoxia as the lung collapses"},
+  {"patient": 1, "variable": "cvp", "op": "increasing", "times": [120, 200, 290],
+   "description": "rising central venous pressure: tension obstructs venous return"},
+  {"t_range": [270, 300], "patient": 1, "variable": "hr", "op": ">", "value": 105, "mode": "any",
+   "description": "compensatory tachycardia before decompression"},
+  {"t_range": [250, 300], "patient": 1, "variable": "map", "op": "<", "value": 93, "mode": "any",
+   "description": "blood pressure falls as tension builds"},
+  {"t": 360, "patient": 1, "variable": "hr", "op": "<", "value": 85,
+   "description": "heart rate recovers within a minute of decompression"},
+  {"t": 360, "patient": 1, "variable": "cvp", "op": "<", "value": 5.5,
+   "description": "central venous pressure normalizes: tension relieved"},
+  {"t": 360, "patient": 1, "variable": "map", "op": ">", "value": 95,
+   "description": "blood pressure recovers after decompression"}
+ ]
+}

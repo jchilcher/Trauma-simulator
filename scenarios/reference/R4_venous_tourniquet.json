@@ -1,0 +1,105 @@
+{
+ "name": "R4 venous-only (loose) tourniquet",
+ "description": "Same femoral wound. Patient 1 untreated; patient 2 gets a loose tourniquet that occludes veins but not arteries. Venous outflow is trapped, limb venous pressure rises and the wound bleeds faster than with no tourniquet.",
+ "seed": 4,
+ "patients": [
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_male"
+  }
+ ],
+ "timeline": [
+  {
+   "t": 10,
+   "command": {
+    "type": "injure",
+    "patient": 1,
+    "params": {
+     "mechanism": "gsw",
+     "projectile": "556",
+     "at": "thigh_medial_L",
+     "range_m": 20,
+     "scatter_m": 0
+    }
+   }
+  },
+  {
+   "t": 10,
+   "command": {
+    "type": "injure",
+    "patient": 2,
+    "params": {
+     "mechanism": "gsw",
+     "projectile": "556",
+     "at": "thigh_medial_L",
+     "range_m": 20,
+     "scatter_m": 0
+    }
+   }
+  },
+  {
+   "t": 70,
+   "command": {
+    "type": "treat",
+    "patient": 2,
+    "params": {
+     "action": "tourniquet",
+     "target": "leg_L",
+     "placement": "high_and_tight",
+     "tightness": "venous",
+     "force_success": 1
+    }
+   }
+  }
+ ],
+ "sample_s": 5,
+ "assertions": [
+  {
+   "t": 60,
+   "patient": 1,
+   "variable": "external_bleed_rate",
+   "op": ">",
+   "value": 150,
+   "description": "femoral wound bleeding briskly before any tourniquet (mL/min)"
+  },
+  {
+   "t": 60,
+   "patient": 2,
+   "variable": "external_bleed_rate",
+   "op": ">",
+   "value": 150
+  },
+  {
+   "t": 120,
+   "patients": [
+    1,
+    2
+   ],
+   "variable": "external_bleed_rate",
+   "op": "increasing",
+   "description": "venous tourniquet bleeds faster than none"
+  },
+  {
+   "t": 180,
+   "patients": [
+    1,
+    2
+   ],
+   "variable": "external_bleed_rate",
+   "op": "increasing",
+   "description": "venous tourniquet bleeds faster than none"
+  },
+  {
+   "t": 180,
+   "patients": [
+    1,
+    2
+   ],
+   "variable": "blood_lost_ml",
+   "op": "increasing",
+   "description": "more total loss with the venous tourniquet"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "name": "R10 complete C5 spinal cord injury (neurogenic shock)",
+ "description": "A complete cord transection at C5 is compared with an uninjured control in a cool (16 C) room. Below the lesion the intercostals are paralysed and breathing is diaphragmatic; descending sympathetic outflow is lost, giving hypotension with a heart rate that stays low instead of rising (neurogenic shock). All four limbs are flaccid and the motor component of the GCS is not testable through the transected cord. The skin below the lesion cannot vasoconstrict, so it stays warmer than the control's in the same room.",
+ "seed": 10,
+ "environment": {"ambient_c": 16.0, "radiant_c": 16.0, "wind_mps": 0.5},
+ "patients": [{"template": "reference_male"}, {"template": "reference_male"}],
+ "timeline": [
+  {"t": 30, "command": {"type": "injure", "patient": 1,
+    "params": {"mechanism": "lesion", "type": "cord", "level": "C5", "complete": true}}}
+ ],
+ "sample_s": 60,
+ "assertions": [
+  {"t_range": [120, 7200], "patient": 1, "variable": "resp_pattern", "op": "==", "value": 12, "mode": "all",
+   "description": "diaphragmatic breathing (intercostals paralysed, phrenic spared)"},
+  {"t": 600, "patient": 1, "variable": "sensory_level", "op": "==", "value": 4,
+   "description": "sensory level at C5"},
+  {"t_range": [300, 7200], "patient": 1, "variable": "map", "op": "<", "value": 85, "mode": "all",
+   "description": "neurogenic hypotension (mmHg)"},
+  {"t_range": [300, 7200], "patient": 1, "variable": "hr", "op": "<", "value": 80, "mode": "all",
+   "description": "heart rate stays below 80 despite hypotension"},
+  {"t_range": [120, 7200], "patient": 1, "variable": "motor_best", "op": "==", "value": 0, "mode": "all",
+   "description": "all four limbs flaccid"},
+  {"t_range": [120, 7200], "patient": 1, "variable": "gcs_m_nt", "op": "==", "value": 1, "mode": "all",
+   "description": "motor GCS not testable through a complete cord lesion"},
+  {"t": 7200, "patients": [2, 1], "variable": "skin[4].temp_c", "op": "increasing", "min_step": 0.3,
+   "description": "warm skin below the level: injured leg warmer than the control's"}
+ ]
+}

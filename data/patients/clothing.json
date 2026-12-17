@@ -1,0 +1,9 @@
+{
+ "_note": "Default clothing applied at spawn (spec 11.3). clo is the per-covering insulation; a typical clothed casualty is around 1 clo overall. Combat/field dress: trousers and a jacket over a torso base layer, boots, no head cover. Scenarios may override, wet, or remove these. clo values after McCullough/ISO 9920 ensembles. See SOURCES.md.",
+ "default": [
+  {"id": "torso_layer", "regions": ["trunk"], "clo": 1.4, "kind": "clothing"},
+  {"id": "jacket", "regions": ["trunk", "arm_L", "arm_R"], "clo": 0.7, "kind": "clothing"},
+  {"id": "trousers", "regions": ["leg_L", "leg_R"], "clo": 1.3, "kind": "clothing"},
+  {"id": "cap", "regions": ["head"], "clo": 0.5, "kind": "clothing"}
+ ]
+}

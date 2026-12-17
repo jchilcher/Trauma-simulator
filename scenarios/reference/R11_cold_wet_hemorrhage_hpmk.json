@@ -1,0 +1,39 @@
+{
+ "name": "R11 cold wet exposure after haemorrhage, with and without a hypothermia kit",
+ "description": "Two patients who have each lost about a litre of blood (class II haemorrhage) are left in 5 C air with a 5 m/s wind and soaked clothing. Both cool quickly; shivering starts, then fades as the core passes through 30-32 C. The cold and the haemodilution together collapse coagulation competence. Patient 2 is wrapped in an active hypothermia kit (HPMK), which slows the cooling.",
+ "seed": 11,
+ "environment": {"ambient_c": 5.0, "radiant_c": 5.0, "wind_mps": 5.0, "precipitation": 1.0},
+ "patients": [
+  {"template": "reference_male", "wet_clothing": 1.0},
+  {"template": "reference_male", "wet_clothing": 1.0}
+ ],
+ "timeline": [
+  {"t": 1, "command": {"type": "treat", "patient": 1,
+    "params": {"action": "iv_access", "target": "arm_L", "force_success": 1, "duration_s": 1}}},
+  {"t": 1, "command": {"type": "treat", "patient": 2,
+    "params": {"action": "iv_access", "target": "arm_L", "force_success": 1, "duration_s": 1}}},
+  {"t": 10, "command": {"type": "injure", "patient": 1,
+    "params": {"mechanism": "lesion", "type": "controlled_bleed", "volume_ml": 1000, "rate_ml_min": 150}}},
+  {"t": 10, "command": {"type": "injure", "patient": 2,
+    "params": {"mechanism": "lesion", "type": "controlled_bleed", "volume_ml": 1000, "rate_ml_min": 150}}},
+  {"t": 10, "command": {"type": "treat", "patient": 2,
+    "params": {"action": "hpmk", "target": "patient", "force_success": 1, "duration_s": 1}}}
+ ],
+ "sample_s": 60,
+ "assertions": [
+  {"t": 1800, "patient": 1, "variable": "cooling_rate", "op": "in", "range": [1.0, 5.0],
+   "description": "plausible core cooling rate (C/h)"},
+  {"t_range": [600, 2400], "patient": 1, "variable": "shiver", "op": ">", "value": 0.6, "mode": "any",
+   "description": "shivering onset"},
+  {"t": 7200, "patient": 1, "variable": "core_temp", "op": "in", "range": [28.5, 32.5],
+   "description": "core has cooled into the shiver-cessation range"},
+  {"t": 7200, "patient": 1, "variable": "shiver", "op": "<", "value": 0.25,
+   "description": "shivering has ceased near 30-32 C"},
+  {"patient": 1, "times": [600, 1800, 3600, 5400], "variable": "coag_competence", "op": "decreasing", "min_step": 0.02,
+   "description": "coagulation competence falls with cold and haemodilution"},
+  {"t": 5400, "patients": [1, 2], "variable": "core_temp", "op": "increasing", "min_step": 0.3,
+   "description": "HPMK slows cooling: warmer core than the untreated patient"},
+  {"t": 7200, "patients": [1, 2], "variable": "core_temp", "op": "increasing", "min_step": 0.3,
+   "description": "HPMK keeps the core higher throughout"}
+ ]
+}

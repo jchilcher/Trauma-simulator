@@ -1,0 +1,10 @@
+{
+ "_note": "Assessment thresholds (spec 14.1, 15.3). Pulse-presence SBP cutoffs are a coarse field heuristic (the classic palpable-pulse estimates), used as a game model, not a validated clinical rule. Handling intensities for noxious exams reuse the handling model (spec 13).",
+ "pulse_sbp_mmhg": {"carotid": 50.0, "femoral": 60.0, "radial": 80.0},
+ "pulse_weak_margin_mmhg": 15.0,
+ "crt_normal_s": 2.0,
+ "crt_delayed_s": 3.0,
+ "breath_absent": 0.25,
+ "breath_diminished": 0.6,
+ "handling": {"gcs_pressure": 0.15, "palpation": 0.2, "log_roll": 0.5}
+}

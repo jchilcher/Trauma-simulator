@@ -1,0 +1,355 @@
+{
+ "meta": {
+  "frame": "rest pose, 1.75 m reference, meters, Y up, +Z anterior, +X patient's left; origin between heels",
+  "reference_height_m": 1.75,
+  "mirror": "side 'both' entries are authored for the left side; the loader creates _L (as authored) and _R (x negated) copies, replacing '{s}' with L/R"
+ },
+ "segments": [
+  {
+   "id": "head",
+   "shapes": [
+    [
+     0.0,
+     1.6,
+     0.055,
+     0.0,
+     1.665,
+     0.045,
+     0.095
+    ]
+   ],
+   "front": "face",
+   "back": "scalp",
+   "split": "y",
+   "split_y": 1.66,
+   "upper": "scalp",
+   "thermal": 0,
+   "rig": "head"
+  },
+  {
+   "id": "neck",
+   "shapes": [
+    [
+     0.0,
+     1.46,
+     0.04,
+     0.0,
+     1.55,
+     0.05,
+     0.06
+    ]
+   ],
+   "front": "neck",
+   "back": "neck",
+   "thermal": 0,
+   "rig": "neck"
+  },
+  {
+   "id": "chest",
+   "shapes": [
+    [
+     0.055,
+     1.25,
+     0.04,
+     0.06,
+     1.36,
+     0.04,
+     0.11
+    ],
+    [
+     -0.055,
+     1.25,
+     0.04,
+     -0.06,
+     1.36,
+     0.04,
+     0.11
+    ],
+    [
+     -0.16,
+     1.4,
+     0.035,
+     0.16,
+     1.4,
+     0.035,
+     0.06
+    ]
+   ],
+   "front": "chest",
+   "back": "upper_back",
+   "thermal": 1,
+   "rig": "chest"
+  },
+  {
+   "id": "abdomen",
+   "shapes": [
+    [
+     0.05,
+     1.03,
+     0.045,
+     0.05,
+     1.21,
+     0.045,
+     0.105
+    ],
+    [
+     -0.05,
+     1.03,
+     0.045,
+     -0.05,
+     1.21,
+     0.045,
+     0.105
+    ]
+   ],
+   "front": "abdomen",
+   "back": "lower_back",
+   "thermal": 1,
+   "rig": "spine"
+  },
+  {
+   "id": "pelvis",
+   "shapes": [
+    [
+     0.07,
+     0.88,
+     0.04,
+     0.065,
+     0.99,
+     0.04,
+     0.1
+    ],
+    [
+     -0.07,
+     0.88,
+     0.04,
+     -0.065,
+     0.99,
+     0.04,
+     0.1
+    ]
+   ],
+   "front": "abdomen",
+   "back": "buttocks",
+   "bottom": "perineum",
+   "thermal": 1,
+   "rig": "hips"
+  },
+  {
+   "id": "upper_arm_L",
+   "shapes": [
+    [
+     0.195,
+     1.39,
+     0.04,
+     0.225,
+     1.12,
+     0.035,
+     0.045
+    ]
+   ],
+   "front": "upper_arm_L",
+   "back": "upper_arm_L",
+   "thermal": 2,
+   "rig": "upper_arm_L"
+  },
+  {
+   "id": "forearm_L",
+   "shapes": [
+    [
+     0.235,
+     1.1,
+     0.045,
+     0.262,
+     0.86,
+     0.062,
+     0.036
+    ]
+   ],
+   "front": "forearm_L",
+   "back": "forearm_L",
+   "thermal": 2,
+   "rig": "forearm_L"
+  },
+  {
+   "id": "hand_L",
+   "shapes": [
+    [
+     0.262,
+     0.83,
+     0.065,
+     0.268,
+     0.7,
+     0.075,
+     0.028
+    ]
+   ],
+   "front": "hand_L",
+   "back": "hand_L",
+   "thermal": 2,
+   "rig": "hand_L"
+  },
+  {
+   "id": "thigh_L",
+   "shapes": [
+    [
+     0.105,
+     0.87,
+     0.04,
+     0.1,
+     0.52,
+     0.045,
+     0.078
+    ]
+   ],
+   "front": "thigh_L",
+   "back": "thigh_L",
+   "thermal": 4,
+   "rig": "thigh_L"
+  },
+  {
+   "id": "leg_L",
+   "shapes": [
+    [
+     0.098,
+     0.48,
+     0.04,
+     0.09,
+     0.11,
+     0.05,
+     0.052
+    ]
+   ],
+   "front": "leg_L",
+   "back": "leg_L",
+   "thermal": 4,
+   "rig": "shin_L"
+  },
+  {
+   "id": "foot_L",
+   "shapes": [
+    [
+     0.09,
+     0.035,
+     0.02,
+     0.095,
+     0.03,
+     0.19,
+     0.038
+    ]
+   ],
+   "front": "foot_L",
+   "back": "foot_L",
+   "thermal": 4,
+   "rig": "foot_L"
+  },
+  {
+   "id": "upper_arm_R",
+   "shapes": [
+    [
+     -0.195,
+     1.39,
+     0.04,
+     -0.225,
+     1.12,
+     0.035,
+     0.045
+    ]
+   ],
+   "front": "upper_arm_R",
+   "back": "upper_arm_R",
+   "thermal": 3,
+   "rig": "upper_arm_R"
+  },
+  {
+   "id": "forearm_R",
+   "shapes": [
+    [
+     -0.235,
+     1.1,
+     0.045,
+     -0.262,
+     0.86,
+     0.062,
+     0.036
+    ]
+   ],
+   "front": "forearm_R",
+   "back": "forearm_R",
+   "thermal": 3,
+   "rig": "forearm_R"
+  },
+  {
+   "id": "hand_R",
+   "shapes": [
+    [
+     -0.262,
+     0.83,
+     0.065,
+     -0.268,
+     0.7,
+     0.075,
+     0.028
+    ]
+   ],
+   "front": "hand_R",
+   "back": "hand_R",
+   "thermal": 3,
+   "rig": "hand_R"
+  },
+  {
+   "id": "thigh_R",
+   "shapes": [
+    [
+     -0.105,
+     0.87,
+     0.04,
+     -0.1,
+     0.52,
+     0.045,
+     0.078
+    ]
+   ],
+   "front": "thigh_R",
+   "back": "thigh_R",
+   "thermal": 5,
+   "rig": "thigh_R"
+  },
+  {
+   "id": "leg_R",
+   "shapes": [
+    [
+     -0.098,
+     0.48,
+     0.04,
+     -0.09,
+     0.11,
+     0.05,
+     0.052
+    ]
+   ],
+   "front": "leg_R",
+   "back": "leg_R",
+   "thermal": 5,
+   "rig": "shin_R"
+  },
+  {
+   "id": "foot_R",
+   "shapes": [
+    [
+     -0.09,
+     0.035,
+     0.02,
+     -0.095,
+     0.03,
+     0.19,
+     0.038
+    ]
+   ],
+   "front": "foot_R",
+   "back": "foot_R",
+   "thermal": 5,
+   "rig": "foot_R"
+  }
+ ]
+}

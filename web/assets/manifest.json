@@ -1,0 +1,17 @@
+{
+  "_note": "3D asset slots (spec 17.4). Each slot may name a glTF/GLB file plus bone-name and structure-id maps for picking/highlighting. A missing or null slot falls back to the procedural placeholder generated from the anatomy geometry. Populated in M8; empty in M7.",
+  "version": 1,
+  "slots": {
+    "body_skin": null,
+    "skeleton": null,
+    "organs": null,
+    "vessels": null,
+    "nerves": null,
+    "brain_regions": null,
+    "eyes": null,
+    "teeth_jaw": null,
+    "props": null
+  },
+  "bone_name_convention": "mixamo",
+  "placeholder": { "generated": true }
+}

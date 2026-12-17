@@ -1,0 +1,25 @@
+{
+ "_note": "Patient handling (spec 13 handling row). A move sets a transient handling level that pain, coagulation (clot dislodgement) and rhythm (VF in severe hypothermia) already read; it decays with decay_tau_s. Mechanical consequences are rolled once per move with the patient's physiology RNG. Intensities are dimensionless 0..1 and are game-tuned, not clinical measurements.",
+ "moves": {
+  "drag": 1.0,
+  "carry": 0.8,
+  "lift": 0.8,
+  "sit_up": 0.6,
+  "roll": 0.5,
+  "log_roll": 0.45,
+  "default": 0.6
+ },
+ "smr_reduction": 0.3,
+ "decay_tau_s": 12.0,
+ "fracture": {
+  "prob_per_intensity": 0.6,
+  "displace_mm": 6.0,
+  "angulate_deg": 8.0,
+  "clot_loss": 0.3
+ },
+ "cord": {
+  "prob_per_intensity": 0.5,
+  "loss_per_intensity": 0.25,
+  "floor": 0.05
+ }
+}

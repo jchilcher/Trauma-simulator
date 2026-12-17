@@ -1,0 +1,23 @@
+{
+  "name": "R1 healthy adult at rest",
+  "description": "Healthy 70 kg male supine at rest for 60 min at 20 C ambient. Vital signs stay in normal adult ranges and drift less than 3%.",
+  "seed": 1,
+  "environment": {"ambient_c": 20.0, "radiant_c": 20.0},
+  "patients": [{"template": "reference_male"}],
+  "sample_s": 30,
+  "assertions": [
+    {"t_range": [60, 3600], "patient": 1, "variable": "hr", "op": "in", "range": [55, 85]},
+    {"t_range": [60, 3600], "patient": 1, "variable": "map", "op": "in", "range": [80, 100]},
+    {"t_range": [60, 3600], "patient": 1, "variable": "rr", "op": "in", "range": [10, 18]},
+    {"t_range": [60, 3600], "patient": 1, "variable": "spo2", "op": ">=", "value": 0.96},
+    {"t_range": [60, 3600], "patient": 1, "variable": "paco2", "op": "in", "range": [36, 44]},
+    {"t_range": [60, 3600], "patient": 1, "variable": "core_temp", "op": "in", "range": [36.5, 37.3]},
+    {"t_range": [60, 3600], "patient": 1, "variable": "gcs", "op": "==", "value": 15},
+    {"t_range": [60, 3600], "patient": 1, "variable": "hr", "op": "drift", "value": 0.03, "description": "HR drift < 3%"},
+    {"t_range": [60, 3600], "patient": 1, "variable": "map", "op": "drift", "value": 0.03, "description": "MAP drift < 3%"},
+    {"t_range": [60, 3600], "patient": 1, "variable": "co", "op": "drift", "value": 0.03, "description": "CO drift < 3%"},
+    {"t_range": [60, 3600], "patient": 1, "variable": "rr", "op": "drift", "value": 0.03, "description": "RR drift < 3%"},
+    {"t_range": [60, 3600], "patient": 1, "variable": "lactate", "op": "in", "range": [0.5, 1.5]},
+    {"t_range": [60, 3600], "patient": 1, "variable": "ph", "op": "in", "range": [7.36, 7.44]}
+  ]
+}

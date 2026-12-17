@@ -1,0 +1,237 @@
+{
+ "name": "R14 massive transfusion without calcium",
+ "description": "Two identical patients bleed 5 L at 100 mL/min while receiving 1:1 red cells and plasma (about 21 units in 54 min) with no calcium. Citrate binds ionized calcium; contractility falls. Patient 2 then receives 2 g calcium chloride.",
+ "seed": 14,
+ "patients": [
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_male"
+  }
+ ],
+ "timeline": [
+  {
+   "t": 5,
+   "command": {
+    "type": "treat",
+    "patient": 1,
+    "params": {
+     "action": "iv_access",
+     "target": "arm_L",
+     "force_success": 1
+    }
+   }
+  },
+  {
+   "t": 6,
+   "command": {
+    "type": "treat",
+    "patient": 1,
+    "params": {
+     "action": "iv_access",
+     "target": "arm_R",
+     "force_success": 1
+    }
+   }
+  },
+  {
+   "t": 180,
+   "command": {
+    "type": "injure",
+    "patient": 1,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "volume_ml": 5000,
+     "rate_ml_min": 100
+    }
+   }
+  },
+  {
+   "t": 240,
+   "command": {
+    "type": "treat",
+    "patient": 1,
+    "params": {
+     "action": "infuse",
+     "fluid": "prbc",
+     "mode": "pressure",
+     "volume_ml": 2700,
+     "rate_ml_min": 50,
+     "force_success": 1
+    }
+   }
+  },
+  {
+   "t": 240,
+   "command": {
+    "type": "treat",
+    "patient": 1,
+    "params": {
+     "action": "infuse",
+     "fluid": "plasma",
+     "mode": "pressure",
+     "volume_ml": 2700,
+     "rate_ml_min": 50,
+     "force_success": 1
+    }
+   }
+  },
+  {
+   "t": 5,
+   "command": {
+    "type": "treat",
+    "patient": 2,
+    "params": {
+     "action": "iv_access",
+     "target": "arm_L",
+     "force_success": 1
+    }
+   }
+  },
+  {
+   "t": 6,
+   "command": {
+    "type": "treat",
+    "patient": 2,
+    "params": {
+     "action": "iv_access",
+     "target": "arm_R",
+     "force_success": 1
+    }
+   }
+  },
+  {
+   "t": 180,
+   "command": {
+    "type": "injure",
+    "patient": 2,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "volume_ml": 5000,
+     "rate_ml_min": 100
+    }
+   }
+  },
+  {
+   "t": 240,
+   "command": {
+    "type": "treat",
+    "patient": 2,
+    "params": {
+     "action": "infuse",
+     "fluid": "prbc",
+     "mode": "pressure",
+     "volume_ml": 2700,
+     "rate_ml_min": 50,
+     "force_success": 1
+    }
+   }
+  },
+  {
+   "t": 240,
+   "command": {
+    "type": "treat",
+    "patient": 2,
+    "params": {
+     "action": "infuse",
+     "fluid": "plasma",
+     "mode": "pressure",
+     "volume_ml": 2700,
+     "rate_ml_min": 50,
+     "force_success": 1
+    }
+   }
+  },
+  {
+   "t": 3300,
+   "command": {
+    "type": "give_drug",
+    "patient": 2,
+    "params": {
+     "drug": "calcium_chloride",
+     "dose_g": 2.0,
+     "route": "iv"
+    }
+   }
+  }
+ ],
+ "sample_s": 20,
+ "assertions": [
+  {
+   "t": 150,
+   "patient": 1,
+   "variable": "ica",
+   "op": ">=",
+   "value": 1.1,
+   "description": "normal iCa before transfusion (mmol/L)"
+  },
+  {
+   "t": 3280,
+   "patient": 1,
+   "variable": "ica",
+   "op": "<",
+   "value": 0.9,
+   "description": "iCa falls during massive transfusion"
+  },
+  {
+   "patient": 1,
+   "times": [
+    150,
+    1200,
+    2400,
+    3280
+   ],
+   "variable": "ica",
+   "op": "decreasing",
+   "description": "iCa keeps falling while citrate is infused"
+  },
+  {
+   "t": 3280,
+   "patient": 1,
+   "variable": "contractility",
+   "op": "<",
+   "value": 0.9,
+   "description": "contractility falls below baseline (1.0)"
+  },
+  {
+   "t": 3280,
+   "patient": 1,
+   "variable": "blood_volume",
+   "op": ">",
+   "value": 3500,
+   "description": "volume maintained by transfusion (mL)"
+  },
+  {
+   "t": 3500,
+   "patients": [
+    1,
+    2
+   ],
+   "variable": "ica",
+   "op": "increasing",
+   "min_step": 0.15,
+   "description": "calcium corrects iCa"
+  },
+  {
+   "t": 3500,
+   "patient": 2,
+   "variable": "ica",
+   "op": ">=",
+   "value": 1.0
+  },
+  {
+   "t": 3500,
+   "patients": [
+    1,
+    2
+   ],
+   "variable": "contractility",
+   "op": "increasing",
+   "min_step": 0.05,
+   "description": "calcium restores contractility"
+  }
+ ]
+}

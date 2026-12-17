@@ -1,0 +1,109 @@
+{
+ "_note": "Nociception and perceived pain (spec 11.3). Raw nociceptive drive is summed from injured structures, gated by the spinal level that carries it (a complete cord lesion abolishes pain from below), then perceived pain is that drive scaled by the level of consciousness and reduced by analgesia and dissociation. Partial-thickness burns are the most painful of all (exposed nociceptors), full-thickness burn skin is insensate at its centre but painful at the margins (Jewkes 2015); fracture and compartment pain rise sharply on movement/palpation. Weights are relative and chosen for face validity against the scenarios, not measured. See SOURCES.md.",
+ "fracture": {
+  "simple": 0.35,
+  "comminuted": 0.6,
+  "open_add": 0.2,
+  "displacement_per_mm": 0.02,
+  "long_bone_mult": 1.5,
+  "pelvis_mult": 1.8,
+  "spine_mult": 1.4,
+  "rib_each": 0.08,
+  "movement_gain": 1.5
+ },
+ "long_bones": [
+  "femur",
+  "tibia",
+  "humerus",
+  "radius",
+  "ulna",
+  "fibula"
+ ],
+ "wound": {
+  "laceration": 0.25,
+  "avulsion": 0.4,
+  "amputation": 0.7,
+  "abrasion_per_frac": 0.3,
+  "per_mm": 0.004,
+  "crush": 0.5
+ },
+ "burn": {
+  "partial_per_tbsa": 9.0,
+  "full_margin_per_tbsa": 3.0,
+  "deep_partial_per_tbsa": 7.0,
+  "superficial_per_tbsa": 5.0,
+  "max": 1.2
+ },
+ "organ": {
+  "per_grade": 0.12,
+  "peritoneal_blood_ml": 500.0,
+  "peritoneal_max": 0.5
+ },
+ "compartment": {
+  "onset_mmhg": 30.0,
+  "scale_mmhg": 40.0,
+  "max": 1.0,
+  "necrosis_gain": 0.5
+ },
+ "ischemia": {
+  "onset_min": 10.0,
+  "scale_min": 40.0,
+  "max": 0.6
+ },
+ "visceral": {
+  "cardiac": 0.5,
+  "pleuritic_per_rib": 0.05
+ },
+ "region_dermatome": {
+  "scalp": -1,
+  "face": -1,
+  "head": -1,
+  "neck": 3,
+  "shoulder": 4,
+  "axilla": 4,
+  "upper_arm": 5,
+  "elbow": 6,
+  "forearm": 6,
+  "hand": 7,
+  "chest": 12,
+  "upper_back": 11,
+  "abdomen": 17,
+  "lower_back": 20,
+  "pelvis": 20,
+  "hip": 20,
+  "groin": 20,
+  "buttock": 25,
+  "buttocks": 25,
+  "perineum": 27,
+  "thigh": 21,
+  "knee": 22,
+  "leg": 23,
+  "ankle": 24,
+  "foot": 25,
+  "spine": 12
+ },
+ "perception": {
+  "arousal_gate_low": 0.1,
+  "arousal_gate_full": 0.5,
+  "awareness_weight": 0.4,
+  "anxiety_gain": 0.3,
+  "analgesia_floor": 0.0,
+  "dissociation_floor": 0.1,
+  "input_to_perceived": 1.0,
+  "perceived_knee": 0.8,
+  "perceived_log_c": 0.5,
+  "perceived_drive_max": 150.0,
+  "perceived_max": 1.0,
+  "tau_s": 2.0
+ },
+ "expression": {
+  "face_cn7_min": 0.3,
+  "arousal_min": 0.15,
+  "paralysis_block": 0.5,
+  "max": 1.0
+ },
+ "movement": {
+  "handling_gain": 1.0,
+  "seizure": 0.0
+ }
+}

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TraumaSim</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0e13">
+<meta name="description" content="TraumaSim — an entertainment and education trauma-physiology sandbox. Not a clinical device; not medical guidance.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="./css/app.css">
+<!-- Import map: app modules are relative; the "three" slot is reserved for the M8 3D scene
+     (vendored, pinned) and is intentionally unused in M7 so nothing is fetched yet. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="boot" class="boot">
+  <div class="boot-card">
+    <div class="boot-title">TraumaSim</div>
+    <div class="boot-sub">entertainment / education sandbox — not a clinical device</div>
+    <div class="boot-bar"><div id="boot-fill" class="boot-fill"></div></div>
+    <div id="boot-msg" class="boot-msg">starting…</div>
+  </div>
+</div>
+
+<div id="app" class="app" hidden>
+  <!-- Monitor strip -->
+  <header id="monitor" class="monitor" data-expanded="false">
+    <div class="monitor-nums" id="monitor-nums"></div>
+    <canvas id="wave" class="wave" aria-label="monitor waveform"></canvas>
+    <button id="monitor-toggle" class="monitor-toggle" title="expand monitor">▾</button>
+  </header>
+
+  <!-- Center view + side panels -->
+  <main class="stage">
+    <section id="scene" class="scene" aria-label="body view">
+      <canvas id="scene-canvas" class="scene-canvas"></canvas>
+      <div class="scene-controls">
+        <button class="scene-btn" id="xray-toggle" title="x-ray / cutaway">X-ray</button>
+        <select class="scene-btn" id="scene-tool" title="tap action">
+          <option value="inspect">Tap: inspect</option>
+          <option value="injure">Tap: injure</option>
+          <option value="treat">Tap: treat</option>
+          <option value="assess">Tap: assess</option>
+        </select>
+      </div>
+      <div class="scene-hint" id="scene-hint"></div>
+      <div class="scene-placeholder" id="scene-placeholder" hidden>
+        <svg viewBox="0 0 120 300" class="body-svg" aria-hidden="true">
+          <path class="body-silhouette" d="M60 8 a16 16 0 1 1 -0.1 0 z
+            M44 40 h32 l8 70 l-6 4 l-8 -52 v150 h-10 v-96 h-4 v96 h-10 v-150 l-8 52 l-6 -4 z" />
+        </svg>
+        <div class="scene-note">Spawn and focus a patient to view the body.</div>
+      </div>
+    </section>
+
+    <aside id="side" class="side">
+      <nav class="tabs" id="tabs" role="tablist">
+        <button class="tab is-active" data-tab="tools" role="tab">Tools</button>
+        <button class="tab" data-tab="roster" role="tab">Roster</button>
+        <button class="tab" data-tab="log" role="tab">Log</button>
+        <button class="tab" data-tab="inspector" role="tab">Inspector</button>
+        <button class="tab" data-tab="trends" role="tab">Trends</button>
+        <button class="tab" data-tab="env" role="tab">Env</button>
+      </nav>
+      <div class="panels">
+        <div class="panel is-active" data-panel="tools" id="panel-tools"></div>
+        <div class="panel" data-panel="roster" id="panel-roster"></div>
+        <div class="panel" data-panel="log" id="panel-log"></div>
+        <div class="panel" data-panel="inspector" id="panel-inspector"></div>
+        <div class="panel" data-panel="trends" id="panel-trends"></div>
+        <div class="panel" data-panel="env" id="panel-env"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Time bar -->
+  <footer id="timebar" class="timebar"></footer>
+</div>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

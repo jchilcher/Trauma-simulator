@@ -1,0 +1,165 @@
+{
+ "_note": "Intracranial volume-pressure dynamics (spec 10.1). Exponential P-V with pressure-volume index after Marmarou 1978 (PVI ~25 mL); CSF formation ~0.35 mL/min and outflow resistance ~6-12 mmHg/(mL/min) (Marmarou 1978; Czosnyka 2004); compensatory reserve = CSF plus compressible venous blood (~75 mL); compartment coupling and herniation thresholds chosen so supratentorial masses give 5-20 mmHg transtentorial gradients at high ICP (Langfitt 1964). See SOURCES.md.",
+ "pvi_ml": 25.0,
+ "pss_mmhg": 6.325,
+ "csf_formation_ml_min": 0.35,
+ "csf_outflow_r_mmhg_min_ml": 10.5,
+ "sah_outflow_r_gain_per_10ml": 0.4,
+ "csf_reserve_ml": 75.0,
+ "csf_excess_max_ml": 30.0,
+ "icp_max_mmhg": 150.0,
+ "space_fraction": [
+  0.43,
+  0.43,
+  0.14
+ ],
+ "region_space": [
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.5,
+   0.5,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "compartment_coupling": 0.05,
+ "cbv": {
+  "arterial_ml": 15.0,
+  "venous_ml": 45.0,
+  "venous_obstruction_frac": 0.4,
+  "head_elevation_frac": 0.12,
+  "auto_min": 0.2
+ },
+ "edema": {
+  "contusion_ml": 30.0,
+  "dai_ml_per_region": 7.0,
+  "ischemic_ml_per_region": 10.0,
+  "energy_failure_ml_per_region": 6.0,
+  "grow_tau_h": 8.0,
+  "resolve_tau_h": 48.0,
+  "ischemia_rate_gain": 3.0,
+  "osmo_reduction_per_osm": 0.0015,
+  "osmo_reduction_max": 0.45
+ },
+ "herniation": {
+  "subfalcine": {
+   "thr": 5.0,
+   "scale": 10.0,
+   "rate_per_min": 0.05
+  },
+  "uncal": {
+   "thr": 8.0,
+   "scale": 10.0,
+   "rate_per_min": 0.06
+  },
+  "central": {
+   "icp_thr": 30.0,
+   "scale": 15.0,
+   "rate_per_min": 0.05
+  },
+  "tonsillar": {
+   "icp_thr": 35.0,
+   "scale": 15.0,
+   "rate_per_min": 0.06
+  },
+  "recover_rate_per_min": 0.02,
+  "fixed_above": 0.7
+ },
+ "compression": {
+  "hemisphere_mass_ml": [
+   20.0,
+   110.0
+  ],
+  "hemisphere_max": 0.6,
+  "uncal_cn3": [
+   0.1,
+   0.5
+  ],
+  "uncal_midbrain": [
+   0.3,
+   1.0
+  ],
+  "uncal_midbrain_max": 0.7,
+  "uncal_peduncle_max": 0.5,
+  "central": [
+   [
+    4,
+    0.0,
+    0.4
+   ],
+   [
+    5,
+    0.25,
+    0.65
+   ],
+   [
+    6,
+    0.45,
+    0.8
+   ],
+   [
+    7,
+    0.6,
+    0.9
+   ],
+   [
+    8,
+    0.75,
+    1.0
+   ]
+  ],
+  "tonsillar_medulla": [
+   0.0,
+   0.5
+  ],
+  "subfalcine_cortex": 0.3
+ }
+}

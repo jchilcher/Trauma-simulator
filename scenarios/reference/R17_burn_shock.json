@@ -1,0 +1,107 @@
+{
+ "name": "R17 30% TBSA burn: burn shock without fluids",
+ "description": "A 30% total-body-surface-area flame burn of partial thickness. The burned capillary bed leaks plasma, so over the first hours, with no fluid resuscitation, the patient develops burn shock: the blood volume falls, the blood concentrates (rising haematocrit) and lactate climbs. Because the burns are partial thickness the sensory nerve endings survive, so the pain is severe.",
+ "seed": 17,
+ "patients": [
+  {
+   "template": "reference_male"
+  }
+ ],
+ "timeline": [
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 1,
+    "params": {
+     "mechanism": "burn",
+     "source": "flame",
+     "tbsa": 0.3,
+     "temp_c": 120,
+     "duration_s": 5
+    }
+   }
+  }
+ ],
+ "sample_s": 120,
+ "assertions": [
+  {
+   "t": 300,
+   "patient": 1,
+   "variable": "burn_tbsa",
+   "op": "in",
+   "range": [
+    0.27,
+    0.33
+   ],
+   "description": "30% TBSA partial/full-thickness burn"
+  },
+  {
+   "t": 300,
+   "patient": 1,
+   "variable": "burn_leak",
+   "op": ">",
+   "value": 0.5,
+   "description": "burned capillary bed leaks plasma"
+  },
+  {
+   "t_range": [
+    600,
+    12000
+   ],
+   "patient": 1,
+   "variable": "pain",
+   "op": ">",
+   "value": 0.8,
+   "mode": "all",
+   "description": "severe pain in the partial-thickness burn"
+  },
+  {
+   "patient": 1,
+   "times": [
+    300,
+    3600,
+    7200,
+    14400
+   ],
+   "variable": "hct",
+   "op": "increasing",
+   "min_step": 0.005,
+   "description": "burn shock: progressive haemoconcentration"
+  },
+  {
+   "patient": 1,
+   "times": [
+    300,
+    3600,
+    7200,
+    14400
+   ],
+   "variable": "blood_volume",
+   "op": "decreasing",
+   "min_step": 50,
+   "description": "burn shock: plasma loss lowers blood volume"
+  },
+  {
+   "t": 3600,
+   "patient": 1,
+   "variable": "lactate",
+   "op": "<",
+   "value": 2.0,
+   "description": "compensated in the first hour: burn shock is delayed hypovolaemia, so lactate is still normal while oedema is forming"
+  },
+  {
+   "patient": 1,
+   "times": [
+    3600,
+    7200,
+    10800,
+    14400
+   ],
+   "variable": "lactate",
+   "op": "increasing",
+   "min_step": 0.05,
+   "description": "burn shock: rising lactate as the oedema deficit outruns compensation"
+  }
+ ]
+}

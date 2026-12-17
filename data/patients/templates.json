@@ -1,0 +1,40 @@
+{
+  "version": "1",
+  "_note": "Demographic and trait distributions. Bounded normals: mean, sd, lo, hi.",
+  "templates": {
+    "adult": {"sex": "random", "age": [18, 55]},
+    "adult_male": {"sex": "male", "age": [18, 55]},
+    "adult_female": {"sex": "female", "age": [18, 55]},
+    "reference_male": {"sex": "male", "fixed": {"age": 30, "height_m": 1.75, "mass_kg": 70.0, "body_fat_frac": 0.15, "fitness": 0.5}, "traits_at_mean": true},
+    "reference_female": {"sex": "female", "fixed": {"age": 30, "height_m": 1.65, "mass_kg": 60.0, "body_fat_frac": 0.25, "fitness": 0.5}, "traits_at_mean": true},
+    "soldier": {"sex": "random", "age": [19, 40], "fitness": {"mean": 0.75, "sd": 0.1, "lo": 0.5, "hi": 1.0}}
+  },
+  "demographics": {
+    "male": {
+      "height_m": {"mean": 1.76, "sd": 0.07, "lo": 1.58, "hi": 1.98},
+      "bmi": {"mean": 25.0, "sd": 3.0, "lo": 18.5, "hi": 34.0},
+      "body_fat_frac": {"mean": 0.18, "sd": 0.05, "lo": 0.07, "hi": 0.33},
+      "fitness": {"mean": 0.5, "sd": 0.18, "lo": 0.05, "hi": 1.0}
+    },
+    "female": {
+      "height_m": {"mean": 1.63, "sd": 0.065, "lo": 1.48, "hi": 1.85},
+      "bmi": {"mean": 24.0, "sd": 3.5, "lo": 18.0, "hi": 34.0},
+      "body_fat_frac": {"mean": 0.27, "sd": 0.06, "lo": 0.14, "hi": 0.42},
+      "fitness": {"mean": 0.5, "sd": 0.18, "lo": 0.05, "hi": 1.0}
+    },
+    "age_max": 65
+  },
+  "traits": {
+    "baro_gain": {"mean": 1.0, "sd": 0.15, "lo": 0.6, "hi": 1.4},
+    "catechol_sens": {"mean": 1.0, "sd": 0.12, "lo": 0.7, "hi": 1.3},
+    "pain_tolerance": {"mean": 1.0, "sd": 0.2, "lo": 0.5, "hi": 1.6},
+    "seizure_threshold": {"mean": 1.0, "sd": 0.15, "lo": 0.6, "hi": 1.4},
+    "shiver_gain": {"mean": 1.0, "sd": 0.15, "lo": 0.6, "hi": 1.4},
+    "coag_reserve": {"mean": 1.0, "sd": 0.1, "lo": 0.7, "hi": 1.3},
+    "hemorrhage_tolerance": {"mean": 1.0, "sd": 0.1, "lo": 0.75, "hi": 1.25},
+    "autoreg_lower_mmhg": {"mean": 60.0, "sd": 5.0, "lo": 50.0, "hi": 75.0},
+    "airway_difficulty": {"mean": 0.3, "sd": 0.15, "lo": 0.0, "hi": 1.0},
+    "vasovagal": {"mean": 0.2, "sd": 0.12, "lo": 0.0, "hi": 0.7},
+    "language_left_prob": 0.95
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "_note": "Lumped compartments for a 5000 mL reference adult at rest: volume and pressure at baseline and compliance; unstressed volume V0 = V - C*P is derived. Patient-specific values scale with blood volume. See SOURCES.md (Guyton & Hall; Smith 2004; Ursino 1998).",
+  "reference_blood_volume_ml": 5000.0,
+  "compartments": [
+    {"id": "heart",      "v_ml": 294.0, "p_mmhg": 0.0,  "c_ml_mmhg": 0.0,  "thoracic": true,  "kind": "heart"},
+    {"id": "pulm_art",   "v_ml": 150.0, "p_mmhg": 15.0, "c_ml_mmhg": 3.3,  "thoracic": true,  "kind": "pulmonary"},
+    {"id": "pulm_ven",   "v_ml": 300.0, "p_mmhg": 8.0,  "c_ml_mmhg": 12.0, "thoracic": true,  "kind": "pulmonary"},
+    {"id": "aorta",      "v_ml": 650.0, "p_mmhg": 93.0, "c_ml_mmhg": 1.6,  "thoracic": true,  "kind": "artery"},
+    {"id": "svc",        "v_ml": 100.0, "p_mmhg": 4.5,  "c_ml_mmhg": 5.0,  "thoracic": true,  "kind": "central_vein"},
+    {"id": "ivc_thor",   "v_ml": 100.0, "p_mmhg": 4.5,  "c_ml_mmhg": 5.0,  "thoracic": true,  "kind": "central_vein"},
+    {"id": "ivc_abd",    "v_ml": 230.0, "p_mmhg": 6.0,  "c_ml_mmhg": 12.0, "thoracic": false, "kind": "central_vein"},
+    {"id": "brain_bed",      "v_ml": 30.0,  "p_mmhg": 35.0, "c_ml_mmhg": 0.15, "kind": "bed"},
+    {"id": "brain_ven",      "v_ml": 40.0,  "p_mmhg": 13.0, "c_ml_mmhg": 0.5,  "kind": "vein"},
+    {"id": "coronary_bed",   "v_ml": 20.0,  "p_mmhg": 30.0, "c_ml_mmhg": 0.15, "kind": "bed"},
+    {"id": "coronary_ven",   "v_ml": 20.0,  "p_mmhg": 6.0,  "c_ml_mmhg": 0.5,  "kind": "vein"},
+    {"id": "arm_L_bed",      "v_ml": 25.0,  "p_mmhg": 25.0, "c_ml_mmhg": 0.2,  "kind": "bed"},
+    {"id": "arm_L_ven",      "v_ml": 150.0, "p_mmhg": 7.0,  "c_ml_mmhg": 6.0,  "kind": "vein"},
+    {"id": "arm_R_bed",      "v_ml": 25.0,  "p_mmhg": 25.0, "c_ml_mmhg": 0.2,  "kind": "bed"},
+    {"id": "arm_R_ven",      "v_ml": 150.0, "p_mmhg": 7.0,  "c_ml_mmhg": 6.0,  "kind": "vein"},
+    {"id": "splanchnic_bed", "v_ml": 150.0, "p_mmhg": 25.0, "c_ml_mmhg": 1.2,  "kind": "bed"},
+    {"id": "splanchnic_ven", "v_ml": 850.0, "p_mmhg": 10.0, "c_ml_mmhg": 50.0, "kind": "vein"},
+    {"id": "renal_bed",      "v_ml": 40.0,  "p_mmhg": 45.0, "c_ml_mmhg": 0.3,  "kind": "bed"},
+    {"id": "renal_ven",      "v_ml": 60.0,  "p_mmhg": 8.0,  "c_ml_mmhg": 3.0,  "kind": "vein"},
+    {"id": "trunk_bed",      "v_ml": 110.0, "p_mmhg": 25.0, "c_ml_mmhg": 1.0,  "kind": "bed"},
+    {"id": "trunk_ven",      "v_ml": 650.0, "p_mmhg": 8.0,  "c_ml_mmhg": 28.0, "kind": "vein"},
+    {"id": "leg_L_bed",      "v_ml": 50.0,  "p_mmhg": 25.0, "c_ml_mmhg": 0.4,  "kind": "bed"},
+    {"id": "leg_L_ven",      "v_ml": 380.0, "p_mmhg": 9.0,  "c_ml_mmhg": 14.0, "kind": "vein"},
+    {"id": "leg_R_bed",      "v_ml": 50.0,  "p_mmhg": 25.0, "c_ml_mmhg": 0.4,  "kind": "bed"},
+    {"id": "leg_R_ven",      "v_ml": 380.0, "p_mmhg": 9.0,  "c_ml_mmhg": 14.0, "kind": "vein"}
+  ],
+  "regions": [
+    {"id": "brain",      "flow_frac": 0.14,  "drains_to": "svc",     "symp_r": 0.0,  "symp_v": 0.0,  "hydro_m": 0.45, "thoracic_inlet": true},
+    {"id": "coronary",   "flow_frac": 0.045, "drains_to": "svc",     "symp_r": 0.0,  "symp_v": 0.0,  "hydro_m": 0.0},
+    {"id": "arm_L",      "flow_frac": 0.05,  "drains_to": "svc",     "symp_r": 1.6,  "symp_v": 0.25, "hydro_m": -0.3, "thoracic_inlet": true},
+    {"id": "arm_R",      "flow_frac": 0.05,  "drains_to": "svc",     "symp_r": 1.6,  "symp_v": 0.25, "hydro_m": -0.3, "thoracic_inlet": true},
+    {"id": "splanchnic", "flow_frac": 0.25,  "drains_to": "ivc_abd", "symp_r": 1.8,  "symp_v": 0.75, "hydro_m": -0.15},
+    {"id": "renal",      "flow_frac": 0.20,  "drains_to": "ivc_abd", "symp_r": 1.6,  "symp_v": 0.2,  "hydro_m": -0.2},
+    {"id": "trunk",      "flow_frac": 0.145, "drains_to": "ivc_abd", "symp_r": 1.5,  "symp_v": 0.45, "hydro_m": -0.2},
+    {"id": "leg_L",      "flow_frac": 0.06,  "drains_to": "ivc_abd", "symp_r": 1.6,  "symp_v": 0.4,  "hydro_m": -0.9},
+    {"id": "leg_R",      "flow_frac": 0.06,  "drains_to": "ivc_abd", "symp_r": 1.6,  "symp_v": 0.4,  "hydro_m": -0.9}
+  ]
+}

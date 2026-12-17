@@ -1,0 +1,35 @@
+{
+ "name": "R9 contusion-triggered seizure terminated by midazolam",
+ "description": "A cortical contusion raises local excitability and a seizure begins focally, then generalizes through a tonic phase into a clonic phase that does not self-terminate (status epilepticus). Apnea in the convulsion drops oxygen saturation. Midazolam (10 mg IV) terminates the seizure; the patient is left postictal with a depressed GCS that recovers, and no further seizures occur.",
+ "seed": 9,
+ "patients": [{"template": "reference_male"}],
+ "timeline": [
+  {"t": 2, "command": {"type": "treat", "patient": 1,
+    "params": {"action": "iv_access", "target": "arm_L", "force_success": 1, "duration_s": 1}}},
+  {"t": 30, "command": {"type": "injure", "patient": 1,
+    "params": {"mechanism": "lesion", "type": "contusion", "side": "R", "severity": 0.55, "excitability": 1.1}}},
+  {"t": 600, "command": {"type": "give_drug", "patient": 1,
+    "params": {"drug": "midazolam", "dose_mg": 10, "route": "iv"}}}
+ ],
+ "sample_s": 10,
+ "assertions": [
+  {"t_range": [40, 150], "patient": 1, "variable": "seizure_phase", "op": "==", "value": 1, "mode": "any",
+   "description": "seizure begins focally (phase 1)"},
+  {"t_range": [150, 600], "patient": 1, "variable": "seizure_phase", "op": "==", "value": 3, "mode": "any",
+   "description": "generalizes to a clonic phase (phase 3)"},
+  {"t_range": [150, 600], "patient": 1, "variable": "spo2", "op": "<", "value": 0.95, "mode": "any",
+   "description": "apnea in the convulsion: SpO2 dips"},
+  {"t_range": [480, 600], "patient": 1, "variable": "seizing", "op": "==", "value": 1, "mode": "all",
+   "description": "seizure does not self-terminate (status epilepticus)"},
+  {"t_range": [150, 700], "patient": 1, "variable": "gcs", "op": "<=", "value": 8, "mode": "any",
+   "description": "consciousness depressed during the seizure"},
+  {"t_range": [700, 5400], "patient": 1, "variable": "seizing", "op": "==", "value": 0, "mode": "all",
+   "description": "midazolam terminates the seizure and suppresses recurrence"},
+  {"t_range": [660, 820], "patient": 1, "variable": "gcs", "op": "<=", "value": 11, "mode": "any",
+   "description": "postictal GCS depression"},
+  {"t": 5400, "patient": 1, "variable": "gcs", "op": ">=", "value": 13,
+   "description": "mental status recovers after the postictal period"},
+  {"t_range": [700, 5400], "patient": 1, "variable": "seizure_total_s", "op": "drift", "value": 0.01,
+   "description": "no further seizure time accrues after midazolam"}
+ ]
+}

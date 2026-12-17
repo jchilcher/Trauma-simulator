@@ -1,0 +1,939 @@
+{
+ "name": "R20 mass casualty (50, mixed)",
+ "description": "Fifty casualties, mixed mechanisms, run headless. Patients 1-40 take graded controlled haemorrhages (5-50% of blood volume at 60 mL/min); 41-50 take varied trauma (gunshots, a stab, blast, falls, an impact, a crush, a burn, a fragment) so every injury generator runs. The assertions are stress-test invariants: a monotone shock-index gradient across the graded bleeds, minor casualties stable, severe casualties decompensating, all alive early. Perf is checked separately in tests/test_r20_stress.py (spec 16.4).",
+ "seed": 20,
+ "config": {
+  "history": false,
+  "snapshots": false,
+  "explain": false
+ },
+ "patients": [
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  },
+  {
+   "template": "reference_male"
+  },
+  {
+   "template": "reference_female"
+  }
+ ],
+ "timeline": [
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 1,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.05,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 2,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.059,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 3,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.0679,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 4,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.0769,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 5,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.0859,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 6,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.0949,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 7,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1038,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 8,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1128,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 9,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1218,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 10,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1308,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 11,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1397,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 12,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1487,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 13,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1577,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 14,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1667,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 15,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1756,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 16,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1846,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 17,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.1936,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 18,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2026,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 19,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2115,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 20,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2205,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 21,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2295,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 22,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2385,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 23,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2474,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 24,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2564,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 25,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2654,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 26,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2744,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 27,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2833,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 28,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.2923,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 29,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3013,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 30,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3103,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 31,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3192,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 32,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3282,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 33,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3372,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 34,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3462,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 35,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3551,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 36,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3641,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 37,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3731,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 38,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.3821,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 39,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.391,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 40,
+    "params": {
+     "mechanism": "lesion",
+     "type": "controlled_bleed",
+     "fraction": 0.4,
+     "rate_ml_min": 150
+    }
+   }
+  },
+  {
+   "t": 30,
+   "command": {
+    "type": "injure",
+    "patient": 41,
+    "params": {
+     "at": "thigh_L",
+     "caliber": "762x39",
+     "dir": [
+      0,
+      0,
+      1
+     ],
+     "mechanism": "gsw",
+     "scatter_m": 0
+    }
+   }
+  },
+  {
+   "t": 31,
+   "command": {
+    "type": "injure",
+    "patient": 42,
+    "params": {
+     "at": "chest_R",
+     "caliber": "9mm",
+     "dir": [
+      0,
+      0,
+      1
+     ],
+     "mechanism": "gsw",
+     "scatter_m": 0
+    }
+   }
+  },
+  {
+   "t": 32,
+   "command": {
+    "type": "injure",
+    "patient": 43,
+    "params": {
+     "at": "abdomen",
+     "dir": [
+      0,
+      0,
+      1
+     ],
+     "depth_cm": 10,
+     "mechanism": "stab",
+     "scatter_m": 0
+    }
+   }
+  },
+  {
+   "t": 33,
+   "command": {
+    "type": "injure",
+    "patient": 44,
+    "params": {
+     "at": "chest_L",
+     "distance_m": 3.0,
+     "mechanism": "blast",
+     "scatter_m": 0
+    }
+   }
+  },
+  {
+   "t": 34,
+   "command": {
+    "type": "injure",
+    "patient": 45,
+    "params": {
+     "height_m": 7.0,
+     "mechanism": "fall"
+    }
+   }
+  },
+  {
+   "t": 35,
+   "command": {
+    "type": "injure",
+    "patient": 46,
+    "params": {
+     "at": "head_front",
+     "speed_mps": 8.0,
+     "mechanism": "impact",
+     "scatter_m": 0
+    }
+   }
+  },
+  {
+   "t": 36,
+   "command": {
+    "type": "injure",
+    "patient": 47,
+    "params": {
+     "region": "thigh_R",
+     "load_kg": 320,
+     "duration_s": 600,
+     "mechanism": "crush"
+    }
+   }
+  },
+  {
+   "t": 37,
+   "command": {
+    "type": "injure",
+    "patient": 48,
+    "params": {
+     "tbsa": 0.25,
+     "depth": "deep",
+     "mechanism": "burn"
+    }
+   }
+  },
+  {
+   "t": 38,
+   "command": {
+    "type": "injure",
+    "patient": 49,
+    "params": {
+     "at": "chest_L",
+     "mechanism": "fragment",
+     "scatter_m": 0
+    }
+   }
+  },
+  {
+   "t": 39,
+   "command": {
+    "type": "injure",
+    "patient": 50,
+    "params": {
+     "at": "thigh_R",
+     "caliber": "556x45",
+     "dir": [
+      0,
+      0,
+      1
+     ],
+     "mechanism": "gsw",
+     "scatter_m": 0
+    }
+   }
+  }
+ ],
+ "duration_s": 1200,
+ "sample_s": 15,
+ "assertions": [
+  {
+   "t": 900,
+   "patients": [
+    2,
+    12,
+    22,
+    32,
+    39
+   ],
+   "variable": "shock_index",
+   "op": "increasing",
+   "description": "shock index rises with haemorrhage fraction"
+  },
+  {
+   "t": 900,
+   "patient": 1,
+   "variable": "blood_loss_frac",
+   "op": "in",
+   "range": [
+    0.04,
+    0.09
+   ],
+   "description": "patient 1: ~5% loss"
+  },
+  {
+   "t": 900,
+   "patient": 40,
+   "variable": "blood_loss_frac",
+   "op": "in",
+   "range": [
+    0.36,
+    0.43
+   ],
+   "description": "patient 40: ~40% loss"
+  },
+  {
+   "t": 900,
+   "patient": 1,
+   "variable": "sbp",
+   "op": ">=",
+   "value": 95,
+   "description": "5% loss: SBP preserved"
+  },
+  {
+   "t": 900,
+   "patient": 1,
+   "variable": "hr",
+   "op": "<",
+   "value": 105,
+   "description": "5% loss: not tachycardic"
+  },
+  {
+   "t": 1190,
+   "patient": 1,
+   "variable": "alive",
+   "op": "==",
+   "value": 1,
+   "description": "minor casualty survives the run"
+  },
+  {
+   "t": 900,
+   "patient": 40,
+   "variable": "hr",
+   "op": ">",
+   "value": 120,
+   "description": "~40% loss: tachycardic"
+  },
+  {
+   "t": 900,
+   "patient": 40,
+   "variable": "lactate",
+   "op": ">",
+   "value": 1.5,
+   "description": "~40% loss: raised lactate (normal ~1.0)"
+  },
+  {
+   "t": 120,
+   "patient": 44,
+   "variable": "alive",
+   "op": "==",
+   "value": 1,
+   "description": "blast casualty alive at 2 min"
+  },
+  {
+   "t": 120,
+   "patient": 45,
+   "variable": "alive",
+   "op": "==",
+   "value": 1,
+   "description": "fall casualty alive at 2 min"
+  },
+  {
+   "t": 1190,
+   "patient": 20,
+   "variable": "spo2",
+   "op": "in",
+   "range": [
+    0.0,
+    1.0
+   ],
+   "description": "mid casualty SpO2 a valid fraction"
+  }
+ ],
+ "sources": [
+  "ATLS hemorrhage classes (see data/SOURCES.md); stress/perf scenario per spec 16.4, 19."
+ ]
+}

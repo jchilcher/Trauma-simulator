@@ -1,0 +1,23 @@
+{
+ "_note": "Speech caption templates (spec 14.4), keyed by GCS verbal level and content flag. {region} is filled from the worst pain region. Entertainment/education flavour text, not clinical dialogue. Selection is deterministic (no RNG): a time-based index rotates through each list.",
+ "v5": {
+  "doom": ["something is really wrong", "I don't feel right... am I dying?", "please... don't let me die"],
+  "dyspnea": ["I can't... breathe", "can't get... enough air", "my chest... so tight"],
+  "pain": ["my {region} is killing me", "the pain in my {region}...", "it hurts so much, my {region}"],
+  "pain_short": ["my {region}...", "{region}... hurts", "ah... my {region}"],
+  "numbness": ["I can't feel my {region}", "my {region} is numb", "I can't move my legs"],
+  "nausea": ["I think I'm going to be sick", "I feel really nauseous", "I'm gonna throw up"],
+  "cold": ["I'm so cold", "c-can't stop shivering", "freezing..."],
+  "thirst": ["I'm so thirsty", "can I have some water?", "my mouth is so dry"],
+  "vision": ["everything's blurry", "I'm seeing double", "I can't see properly"],
+  "calm": ["what happened?", "I'm okay, I think", "where is everyone?"]
+ },
+ "v4": {
+  "repeat": ["what happened? ...what happened?", "where am I? ...where am I?", "is my car okay? ...my car?"],
+  "wrong": ["it's... nineteen eighty-something?", "I'm at work... no... home?", "who are you? do I know you?"],
+  "pain": ["my {region}... why does it... hurt?", "something hurts... my {region}?"]
+ },
+ "v3": ["...no... the... why...", "get... away... the...", "...hot... no... where..."],
+ "v2": ["(groans)", "unnhh...", "...hnnng..."],
+ "gurgle_suffix": " (gurgling)"
+}

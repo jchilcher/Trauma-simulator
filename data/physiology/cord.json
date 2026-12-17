@@ -1,0 +1,18 @@
+{
+ "_note": "Spinal cord and peripheral nerve effects (spec 10.8). Segment indices: C1=0 ... C8=7, T1=8 ... T12=19, L1=20 ... L5=24, S1=25 ... S5=29. Diaphragm C3-C5 (mainly C4), intercostals T1-T11, cardioaccelerator T1-T4, sympathetic outflow T1-L2; complete lesions at or above ~T6 cause neurogenic shock (Krassioukov 2009). Limb motor bands C5-T1 and L2-S1. Tourniquet neurapraxia after ~2 h (Kam 2001). See SOURCES.md.",
+ "shock_full_dmg": 0.4,
+ "shock_tau_min": 1440.0,
+ "shock_floor": 0.02,
+ "phrenic_weights": [[2, 0.25], [3, 0.5], [4, 0.25]],
+ "intercostal_band": [8, 18],
+ "cardiac_band": [8, 11],
+ "sympathetic_band": [8, 21],
+ "region_bands": {"brain": [8, 9], "coronary": [8, 11], "arm_L": [9, 15], "arm_R": [9, 15], "splanchnic": [12, 21],
+                  "renal": [17, 20], "trunk": [8, 21], "leg_L": [17, 21], "leg_R": [17, 21]},
+ "limb_motor_band": [[4, 8], [4, 8], [21, 25], [21, 25]],
+ "limb_nerves": {
+  "arm": {"plexus": "brachial_plexus", "nerves": [["median", 0.3], ["ulnar", 0.2], ["radial", 0.3], ["musculocutaneous", 0.1], ["axillary_nerve", 0.1]]},
+  "leg": {"plexus": "", "nerves": [["femoral_nerve", 0.35], ["sciatic", 0.45], ["obturator", 0.1], ["common_peroneal", 0.05], ["tibial_nerve", 0.05]]}
+ },
+ "thermal_segment_level": [1, 13, 5, 5, 22, 22]
+}
