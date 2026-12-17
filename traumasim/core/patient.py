@@ -594,6 +594,7 @@ class Pharm:
 @dataclass(slots=True)
 class Pain:
     input: float = 0.0
+    nociception: float = 0.0
     perceived: float = 0.0
     analgesia: float = 0.0
     by_region: dict[str, float] = field(default_factory=dict)

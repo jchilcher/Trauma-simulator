@@ -47,6 +47,27 @@ def _cord_gate(p, idx: int) -> float:
     return cum[idx]
 
 
+def _compress(x: float, per: dict) -> float:
+    """Map unbounded nociceptive drive onto the bounded 0-1 perceived scale.
+
+    Drive spans more than three decades (0.05 for an abrasion, 1.1 for a stab, 4.5 for a
+    rifle round through the chest, 120 for a 40% burn), so a hard clamp at 1.0 made five of
+    ten canonical injuries report identical maximal pain: nothing separated a painful wound
+    from an agonising one, and an opioid had to chew through 4.6x of headroom before the
+    number moved at all, which is no titration target. Below the knee the scale is linear
+    (minor injuries are unchanged); above it, drive is compressed logarithmically -- the
+    Weber-Fechner form -- so ordering survives all the way to the top of the range."""
+    t = per["perceived_knee"]
+    if x <= t:
+        return x if x > 0.0 else 0.0
+    c = per["perceived_log_c"]
+    xmax = per["perceived_drive_max"]
+    if x >= xmax:
+        return 1.0
+    span = math.log(1.0 + (xmax - t) / c)
+    return t + (1.0 - t) * math.log(1.0 + (x - t) / c) / span
+
+
 def step(p, w, dt: float) -> None:
     pt = w.data.t("physiology/pain")
     pain = p.pain
@@ -173,15 +194,23 @@ def step(p, w, dt: float) -> None:
     fx = p.pharm.effects
     analg = fx.get("analgesia", 0.0)
     dissoc = fx.get("dissociation", 0.0)
-    raw_per = total * per["input_to_perceived"] * gate
-    raw_per *= 1.0 - analg
+    # Analgesia, dissociation and anxiety act on the signal, so they scale the drive; the
+    # consciousness gate acts on perception, so it scales the result.
+    drive = total * per["input_to_perceived"]
+    drive *= 1.0 - analg
     if dissoc > 0.0:
-        raw_per *= per["dissociation_floor"] + (1.0 - per["dissociation_floor"]) * (1.0 - dissoc)
-    raw_per *= 1.0 + per["anxiety_gain"] * p.autonomic.anxiety
-    tgt = _clamp01(raw_per)
-    if tgt > per["perceived_max"]:
-        tgt = per["perceived_max"]
+        drive *= per["dissociation_floor"] + (1.0 - per["dissociation_floor"]) * (1.0 - dissoc)
+    drive *= 1.0 + per["anxiety_gain"] * p.autonomic.anxiety
+    # Nociception is the signal arriving at the brainstem: it drives the sympathetic
+    # response whether or not the casualty is awake enough to report it, which is why an
+    # anaesthetised patient still becomes tachycardic at incision and why opioids, not
+    # hypnotics, blunt that. Perceived pain is nociception that reaches a conscious brain.
+    noci = _compress(drive, per)
+    if noci > per["perceived_max"]:
+        noci = per["perceived_max"]
+    tgt = noci * gate
     a = 1.0 - math.exp(-dt / per["tau_s"])
+    pain.nociception = pain.nociception + (noci - pain.nociception) * a
     pain.prev_perceived = pain.perceived
     pain.perceived = pain.perceived + (tgt - pain.perceived) * a
     pain.analgesia = analg

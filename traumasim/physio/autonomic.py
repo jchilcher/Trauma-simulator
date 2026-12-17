@@ -99,7 +99,7 @@ def step(p, w, dt: float) -> None:
     _drives(p, w, at, dt)
     # Sympathetic drives other than the reflexes. Computed before the baroreflex because
     # the defence reaction resets the reflex's operating point.
-    au.pain_drive = at["pain_gain"] * p.pain.perceived
+    au.pain_drive = at["pain_gain"] * p.pain.nociception
     # The defence reaction (pain and fear) is central command: it resets the baroreflex and
     # withdraws vagal tone directly. Cold, hypoglycaemia and seizure also raise sympathetic
     # outflow, but peripherally and via the adrenals, and do not relocate the reflex -- a

@@ -47,7 +47,10 @@ def test_pain_causes_tachycardia_not_bradycardia():
     ):
         s = _session(injury=injury)
         f = _run(s, 600)
-        pain = s.world.patients.get(1).pain.perceived
+        # the sympathetic response follows nociception, not the consciously perceived pain:
+        # the stab casualty is confused and the fall casualty drowsy, so the gated value is
+        # lower for both while the signal reaching the brainstem is not
+        pain = s.world.patients.get(1).pain.nociception
         assert pain > 0.8, (injury, pain)
         assert f["vitals"]["hr"] > base + 15.0, (injury, f["vitals"]["hr"], base)
 
@@ -358,3 +361,50 @@ def test_vasovagal_susceptibility_is_the_patients_trait(trait, faints):
     s, p = _thigh_slug(1, 0, vasovagal=trait)
     _run(s, 4, dt=0.5)
     assert (p.autonomic.vv_end_t > 0.0) == faints
+
+
+# ------------------------------------------------------------------------- pain scale
+
+PAIN_LADDER = [
+    ({"mechanism": "fall", "height_m": 1.0}, 0.00, 0.20),
+    ({"mechanism": "stab", "at": "upper_arm_L", "depth_cm": 5}, 0.20, 0.50),
+    ({"mechanism": "gsw", "at": "upper_arm_L", "caliber": "9mm"}, 0.78, 0.88),
+    ({"mechanism": "burn", "tbsa": 0.05, "source": "flame", "duration_s": 10}, 0.88, 0.95),
+    ({"mechanism": "burn", "tbsa": 0.40, "source": "flame", "duration_s": 10}, 0.95, 1.00),
+]
+
+
+def test_the_pain_scale_grades_instead_of_saturating():
+    """Drive spans 0.05 to 120, and a hard clamp made a stab, a rifle round and a 40% burn
+    all read exactly 1.00: nothing distinguished a painful wound from an agonising one."""
+    seen = []
+    for inj, lo, hi in PAIN_LADDER:
+        s = _session(injury=inj)
+        s.world.patients.get(1).traits.vasovagal = 0.0
+        _run(s, 60, dt=1.0)
+        v = s.world.patients.get(1).pain.perceived
+        assert lo <= v <= hi, (inj, v, lo, hi)
+        seen.append(v)
+    assert seen == sorted(seen), seen
+    assert seen[-1] - seen[2] > 0.1, seen        # headroom above a gunshot wound
+
+
+@pytest.mark.parametrize("dose,lo,hi", [(0.0, 0.78, 0.88), (2.0, 0.70, 0.86),
+                                        (5.0, 0.35, 0.65), (10.0, 0.0, 0.35)])
+def test_morphine_titrates_against_pain(dose, lo, hi):
+    """With the clamp, an opioid had to chew through several multiples of headroom before
+    the reported pain moved at all, so analgesia had no titration target."""
+    s = _session(injury={"mechanism": "gsw", "at": "upper_arm_L", "caliber": "9mm"})
+    p = s.world.patients.get(1)
+    p.traits.vasovagal = 0.0
+    s.submit(json.dumps({"type": "treat", "patient_id": 1,
+                         "params": {"action": "iv_access", "target": "arm_R",
+                                    "force_success": 1, "duration_s": 1}}))
+    _run(s, 30, dt=1.0)
+    if dose > 0.0:
+        r = json.loads(s.submit(json.dumps({
+            "type": "give_drug", "patient_id": 1,
+            "params": {"drug": "morphine", "dose_mg": dose, "route": "iv"}})))
+        assert r["status"] == 0, r
+    _run(s, 630, dt=2.0)
+    assert lo <= p.pain.perceived <= hi, (dose, p.pain.perceived)
